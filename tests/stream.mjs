@@ -1,5 +1,5 @@
 // tools/play/stream: the real server and the real host, headless, with a place of ten lines and an encoder that only counts pictures.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
@@ -47,7 +47,10 @@ else process.stdin.on('data', (d) => { for (had += d.length; had >= w * h * 4; h
 `)
 const script = (name, text) => chmodSync(put('bin/' + name, '#!/bin/sh\n' + text + '\n'), 0o755)
 script('ffmpeg', `exec "${process.execPath}" "${join(work, 'bin/ffmpeg.mjs')}" "$@"`)
-script('godot', `exec "${process.env.GODOT || 'godot'}" --headless --no-header "$@"`)
+// By its full path: this script is called godot too, and would find itself first.
+const godot = execFileSync('sh', ['-c', 'command -v "$1" || echo', 'sh', process.env.GODOT || 'godot'], { encoding: 'utf8' }).trim()
+if (!godot) throw Error('No Godot. Say GODOT=... where it is')
+script('godot', `exec "${godot}" --headless --no-header "$@"`)
 
 let log = ''
 let port = 0
@@ -184,7 +187,6 @@ try {
   await server.over
 
   // A host that has lost its mind ends its game, not the server, and is not started again and again.
-  const real = process.env.GODOT
   for (const words of ['5', '{"mouse":true}', '{"ready":true,"rate":"a"}', '{"ready":true,"rate":48000}\n{"fps":"a","ms":1,"dropped":0}', '{"ready":true,"rate":48000}\n{"sound":7}', 'x'.repeat(5000)]) {
     put('bin/mad.mjs', `import { connect } from 'node:net'
 const port = (name) => Number(process.argv[process.argv.indexOf(name) + 1])
@@ -199,12 +201,14 @@ connect(port('--stream-relay'), '127.0.0.1').on('close', () => process.exit()).o
     await wait(0.2)
     check(times('STARTED') === 1 && server.exitCode === null, 'once, and the server lives')
   }
-  script('godot', `exec "${real || 'godot'}" --headless --no-header "$@"`)
+  script('godot', `exec "${godot}" --headless --no-header "$@"`)
 
   // What every new place begins as. It walks, and keeps where it stood.
   cpSync(join(engine, 'starter/place/game'), join(work, 'starter'), { recursive: true })
   const its = join(work, 'starter/main.gd')
-  writeFileSync(its, readFileSync(its, 'utf8') + '\nfunc _exit_tree(): print("AT ", walker.body.z, " HOUR ", clock.hour)\n')
+  const leaves = 'func _exit_tree() -> void: '
+  if (readFileSync(its, 'utf8').split(leaves).length != 2) throw Error('The starter no longer leaves in one line, which this test adds to')
+  writeFileSync(its, readFileSync(its, 'utf8').replace(leaves, leaves + 'print("AT ", walker.body.z, " HOUR ", clock.hour); '))
   mkdirSync(join(work, 'starter/addons'), { recursive: true })
   symlinkSync(join(engine, 'addons/anka_world'), join(work, 'starter/addons/anka_world'))
   await new Promise((ok) => spawn(join(work, 'bin/godot'), ['--import', '--path', join(work, 'starter')]).on('close', ok))

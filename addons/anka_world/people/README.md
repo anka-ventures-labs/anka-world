@@ -114,3 +114,19 @@ edge of the light is red, hair shines across its strands, and a card looks
 the same from behind.
 
 `refine.gd` rounds a part seen close up, such as hands on a wheel, by Phong tessellation. It splits the neighbouring triangles too, so the skin does not crack.
+
+## A crowd
+
+`crowd.gd` draws a hundred walkers and riders of a few characters in two draws for each character. Bones are rows of a small picture that the vertex shader
+reads. `tools/people/crowd.py` makes the files from skinned models and recorded clips, reduces them to about 5,600 and 1,500 triangles, works out seated
+poses for a rider and a pillion from points in metres, and fits a helmet to every head. See the heads of both files.
+
+```gdscript
+crowd.open("res://assets/people")
+crowd.show_people(eye, [{"who": 0, "clip": "walk", "phase": metres / crowd.travel("walk", 0), "at": at, "tint": Color(1, 1, 1, 0)}, {"who": 3, "clip": "ride", "helmet": true, "at": seat}])
+```
+
+- The hands of a rider close round the bar, the four fingers of each as one, where the scooter's sheet says `grips`. Otherwise fingers go as the clip has them, and faces do not move. Skin is an ordinary surface here: for somebody close by use `person.gd`.
+- A pose may move: `keys` in the sheet of `tools/people/crowd.py` give the points at some moments, and the body goes from one to the next. The walkers eat, talk and serve that way.
+- A pose that suits one scooter reaches past the handlebar of another. Shift the rider by the difference of the hip points.
+- Tried with seven characters of Microsoft Rocketbox (MIT). `tests/crowd.py` checks clips, reach and lengths on a body of sticks, and a bar in its fists.

@@ -13,6 +13,12 @@ textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=2
 lights_and_shadows/directional_shadow/size=4096
+; The first reflection probe makes room for all of them: 509 MB on the card for the usual 64, 22 for these two. The player's car has one.
+reflections/reflection_atlas/reflection_count=2
+
+[threading]
+; The first start on a machine has no shader in the cache. With one worker for each core all of them can wait for new shaders, whose compiling needs a free one, and the game stands still for ever.
+worker_pool/max_threads=16
 
 [shader_globals]
 anka_cloud_clock={"type": "float", "value": 0.0}

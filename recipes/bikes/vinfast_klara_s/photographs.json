@@ -1,0 +1,200 @@
+[
+ {
+  "id": "d_right",
+  "title": "Owner's manual of the Klara S (2022), BOL00008961-09, page 19: line drawing from the right",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2022.pdf",
+  "used": "heights and lengths of everything, wheels, arm, lamps, stands",
+  "model": "2022"
+ },
+ {
+  "id": "d_left",
+  "title": "Owner's manual of the Klara S (2022), BOL00008961-09, page 18: line drawing from the left",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2022.pdf",
+  "used": "brake, stands, rear wheel; outline",
+  "model": "2022"
+ },
+ {
+  "id": "d_front",
+  "title": "Owner's manual of the Klara S (2022), BOL00008961-09, page 16: line drawing from the front, down to the front lamps",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2022.pdf",
+  "used": "widths of cowl, headlamp, lamps in the shield, shield",
+  "model": "2022"
+ },
+ {
+  "id": "d_rider",
+  "title": "Owner's manual of the Klara S (2022), BOL00008961-09, page 17: line drawing from the rider's place",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2022.pdf",
+  "used": "dash, switches, mirrors, key, hook, box lid",
+  "model": "2022"
+ },
+ {
+  "id": "cover",
+  "title": "Owner's manual of the Klara S (2022), BOL00008961-09, page 3: studio picture from the left, 2592 x 1920",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2022.pdf",
+  "used": "a check of all lines, outline, writing on the lid, relief of the flank",
+  "model": "2022"
+ },
+ {
+  "id": "brochure",
+  "title": "Klara S brochure, January 2025, two pages",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf",
+  "used": "sizes, names of the paints, their dots, which seat goes with which",
+  "model": "2022"
+ },
+ {
+  "id": "display",
+  "title": "VinFast Klara S on display.jpg",
+  "author": "Baoothersks",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:VinFast_Klara_S_on_display.jpg",
+  "used": "camera, lines, colours, rear lamp from the left",
+  "model": "2022, by its rear lamp and the green S on the shield; taken in January 2023"
+ },
+ {
+  "id": "autocar",
+  "title": "Red Klara S from the front left, picture of a news item of 27 February 2024 on its Indian design patent",
+  "author": "Autocar India, after a picture of VinFast's",
+  "licence": "All rights reserved. Measured only, in no file here",
+  "page": "https://www.autocarindia.com/bike-news/vinfast-klara-s-electric-scooter-patented-in-india-430796",
+  "used": "camera, lines",
+  "model": "2022"
+ },
+ {
+  "id": "blue_front",
+  "title": "Blue Klara S from the front, right half of the first picture of a comparison with the Yamaha Neo's, 30 January 2023",
+  "author": "Thanh Nien (text: Nguyen Duy)",
+  "licence": "All rights reserved. Measured only, in no file here",
+  "page": "https://thanhnien.vn/xe-may-dien-tam-gia-50-trieu-yamaha-neos-hay-vinfast-klara-s-18523013018201012.htm",
+  "used": "camera, wheel arch, mudguard's width",
+  "model": "2022"
+ },
+ {
+  "id": "grey_right",
+  "title": "Newone - VinFast Klara S 05.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_05.jpg",
+  "used": "camera, lines",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "grey_quarter",
+  "title": "Newone - VinFast Klara S 01.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_01.jpg",
+  "used": "camera, lines",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "grey_front",
+  "title": "Newone - VinFast Klara S 04.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_04.jpg",
+  "used": "camera, wheel arch",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "grey_rear",
+  "title": "Newone - VinFast Klara S 06.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_06.jpg",
+  "used": "camera, tail, opening of the lamp, flap",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "red_right",
+  "title": "Newone -VinFast Klara S red.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-VinFast_Klara_S_red.jpg",
+  "used": "camera, lines",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "dash",
+  "title": "Newone - VinFast Klara S 07.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_07.jpg",
+  "used": "looked at",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "front_wheel",
+  "title": "Newone - VinFast Klara S 08.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_08.jpg",
+  "used": "looked at",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "rear_wheel",
+  "title": "Newone - VinFast Klara S 09.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Klara_S_09.jpg",
+  "used": "looked at",
+  "model": "2020. Frame, panels, seat, rail and front lamps are those of 2022; rear lamp, wheels' colours and disc are not, and were not taken from it"
+ },
+ {
+  "id": "black_front",
+  "title": "Newone - black VinFast Klara S 01.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_VinFast_Klara_S_01.jpg",
+  "used": "camera",
+  "model": "Taken in May 2022, with the older rear lamp. Otherwise as above"
+ },
+ {
+  "id": "black_left",
+  "title": "Newone - black VinFast Klara S 02.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_VinFast_Klara_S_02.jpg",
+  "used": "looked at: relief round the lid",
+  "model": "Taken in May 2022, with the older rear lamp. Otherwise as above"
+ },
+ {
+  "id": "black_rear",
+  "title": "Newone - black VinFast Klara S 03.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_VinFast_Klara_S_03.jpg",
+  "used": "camera, widths of seat, rail, flank and tail, badge and name on the tail",
+  "model": "Taken in May 2022, with the older rear lamp. Otherwise as above"
+ },
+ {
+  "id": "black_right",
+  "title": "Newone - black VinFast Klara S 04.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_VinFast_Klara_S_04.jpg",
+  "used": "looked at",
+  "model": "Taken in May 2022, with the older rear lamp. Otherwise as above"
+ },
+ {
+  "id": "old_manual",
+  "title": "Owner's manual of the Klara S of 2019",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/klara-s-2019.pdf",
+  "used": "its published sizes: wheelbase 1321 mm, 1890 x 684 x 1125 mm",
+  "model": "2019"
+ }
+]

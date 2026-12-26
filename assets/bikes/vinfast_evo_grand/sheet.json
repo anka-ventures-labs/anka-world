@@ -1,0 +1,455 @@
+{
+ "version": 1,
+ "id": "vinfast_evo_grand",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles, standing upright",
+ "size": [
+  1.856,
+  0.675,
+  1.133
+ ],
+ "ends": [
+  0.881,
+  0.967
+ ],
+ "parts": {
+  "bar": {
+   "role": "fork",
+   "pivot": [
+    0.0,
+    0.8895,
+    -0.2893
+   ],
+   "axis": [
+    0.0,
+    0.9063,
+    0.4226
+   ],
+   "lock": 0.72
+  },
+  "fork": {
+   "role": "fork",
+   "pivot": [
+    0.0,
+    0.8895,
+    -0.2893
+   ],
+   "axis": [
+    0.0,
+    0.9063,
+    0.4226
+   ],
+   "lock": 0.72,
+   "planted": true
+  },
+  "wheel-f": {
+   "role": "wheel",
+   "pivot": [
+    0.0,
+    0.2334,
+    -0.6475
+   ],
+   "radius": 0.2334,
+   "on": "fork"
+  },
+  "wheel-r": {
+   "role": "wheel",
+   "pivot": [
+    0.0,
+    0.2334,
+    0.6475
+   ],
+   "radius": 0.2334
+  },
+  "arm": {
+   "role": "arm",
+   "pivot": [
+    0.0,
+    0.2587,
+    0.3231
+   ]
+  },
+  "stand": {
+   "role": "stand",
+   "pivot": [
+    -0.145,
+    0.186,
+    0.006
+   ],
+   "axis": [
+    0.8147,
+    -0.5788,
+    0.036
+   ],
+   "angle": 1.7753,
+   "lean": 0.18,
+   "foot": [
+    -0.244,
+    0.0444,
+    -0.03
+   ]
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#cbb594",
+   "metal": 0.05,
+   "flake": 0.12,
+   "rough": 0.32
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#1a1a1c",
+   "rough": 0.58,
+   "metal": 0.0,
+   "stipple": 0.5
+  },
+  "mat": {
+   "kind": "trim",
+   "pigment": "#1d1d1f",
+   "rough": 0.72,
+   "metal": 0.0,
+   "stipple": 0.7
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "holder": {
+   "kind": "trim",
+   "pigment": "#1a1a1c",
+   "rough": 0.58,
+   "metal": 0.0,
+   "stipple": 0.5
+  },
+  "print": {
+   "kind": "print",
+   "picture": "name.webp.bin",
+   "rough": 0.1
+  },
+  "groove": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.8,
+   "metal": 0.0
+  },
+  "seat": {
+   "kind": "trim",
+   "pigment": "#1c1c1f",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.8
+  },
+  "thread": {
+   "kind": "trim",
+   "pigment": "#aeb0b2",
+   "rough": 0.8,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232324",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#121214",
+   "rough": 0.38,
+   "metal": 0.2
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#a3a5a8",
+   "rough": 0.34,
+   "metal": 1.0
+  },
+  "alloy": {
+   "kind": "trim",
+   "pigment": "#cfd0d1",
+   "rough": 0.34,
+   "metal": 0.7
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#b9bbbd",
+   "rough": 0.38,
+   "metal": 0.6
+  },
+  "satin": {
+   "kind": "trim",
+   "pigment": "#d3d5d7",
+   "rough": 0.24,
+   "metal": 0.9
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#e2e3e4",
+   "rough": 0.14,
+   "metal": 1.0
+  },
+  "disc": {
+   "kind": "trim",
+   "pigment": "#1a1a1b",
+   "rough": 0.36,
+   "metal": 0.5
+  },
+  "bore": {
+   "kind": "trim",
+   "pigment": "#6d6d6e",
+   "rough": 0.7,
+   "metal": 0.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "screen": {
+   "kind": "trim",
+   "pigment": "#4b564e",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#7a0806",
+   "rough": 0.15,
+   "metal": 0.0
+  },
+  "cover": {
+   "kind": "trim",
+   "pigment": "#6d0d10",
+   "rough": 0.08,
+   "metal": 0.0
+  },
+  "decal": {
+   "kind": "trim",
+   "pigment": "#4a4642",
+   "rough": 0.45,
+   "metal": 0.0
+  },
+  "gold": {
+   "kind": "trim",
+   "pigment": "#cdb56a",
+   "rough": 0.3,
+   "metal": 0.7
+  },
+  "label": {
+   "kind": "trim",
+   "pigment": "#b4b5b6",
+   "rough": 0.45,
+   "metal": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#d9dcdf",
+   "glow": "#f4f8ff"
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff"
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#e0201a",
+   "glow": "#ff1c10",
+   "rough": 0.2,
+   "metal": 0.85
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#e0201a",
+   "glow": "#ff1c10",
+   "rough": 0.16,
+   "metal": 0.85
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  }
+ },
+ "rider": {
+  "hip": [
+   0,
+   0.858,
+   0.17
+  ],
+  "hands": [
+   0.337,
+   1.042,
+   -0.221
+  ],
+  "grips": [
+   0.2865,
+   1.0206,
+   -0.2272
+  ],
+  "bar": [
+   0.9706,
+   -0.0502,
+   0.2355
+  ],
+  "grip": [
+   -0.035,
+   -0.1
+  ],
+  "feet": [
+   0.12,
+   0.425,
+   -0.13
+  ],
+  "knees": 0.12,
+  "lean": 9
+ },
+ "pillion": {
+  "hip": [
+   0,
+   0.9,
+   0.52
+  ],
+  "hands": [
+   0.17,
+   0.96,
+   0.36
+  ],
+  "feet": [
+   0.262,
+   0.44,
+   0.235
+  ],
+  "knees": 0.6,
+  "lean": 4
+ },
+ "plates": [
+  {
+   "center": [
+    0.0,
+    0.364,
+    0.9361
+   ],
+   "size": [
+    0.19,
+    0.14
+   ],
+   "tilt": -0.5496
+  }
+ ],
+ "lights": {
+  "beam": {
+   "at": [
+    0,
+    1.038,
+    -0.42
+   ],
+   "reach": 24.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.17,
+    0.75,
+    -0.45
+   ],
+   "rear": [
+    0.075,
+    0.65,
+    0.83
+   ]
+  },
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": true
+ },
+ "paints": {
+  "Vàng Cát": {
+   "pigment": "#cbb594",
+   "metal": 0.05,
+   "flake": 0.12,
+   "also": {
+    "decal": "#4a4642"
+   }
+  },
+  "Xanh Oliu": {
+   "pigment": "#a6b5a0",
+   "metal": 0.1,
+   "flake": 0.2,
+   "also": {
+    "decal": "#4a4642"
+   }
+  },
+  "Đỏ": {
+   "pigment": "#b5121a",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "decal": "#3a3230"
+   }
+  },
+  "Trắng Ngọc Trai": {
+   "pigment": "#e9eae8",
+   "metal": 0.05,
+   "flake": 0.3,
+   "also": {
+    "decal": "#5a5753"
+   }
+  },
+  "Đen Nhám": {
+   "pigment": "#232426",
+   "metal": 0.1,
+   "flake": 0.12,
+   "also": {
+    "decal": "#77767a"
+   }
+  },
+  "Lavender sữa": {
+   "pigment": "#b7a2bd",
+   "metal": 0.1,
+   "flake": 0.2,
+   "also": {
+    "decal": "#4a4642"
+   }
+  },
+  "Vàng tươi": {
+   "pigment": "#ecb62f",
+   "metal": 0.05,
+   "flake": 0.15,
+   "also": {
+    "decal": "#4a4642"
+   }
+  }
+ },
+ "share": 1.0
+}

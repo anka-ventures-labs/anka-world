@@ -1,0 +1,70 @@
+{
+ "version": 1,
+ "id": "vinfast_herio",
+ "base": "vinfast_vf5",
+ "without": [
+  "wheel-*_rim",
+  "wheel-*_metal",
+  "wheel-*_chrome",
+  "name_chrome"
+ ],
+ "size": [
+  3.975,
+  1.722,
+  1.659
+ ],
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "roof": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "cover": {
+   "kind": "trim",
+   "pigment": "#111214",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "sign": {
+   "kind": "trim",
+   "pigment": "#16b5b4",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "signband": {
+   "kind": "trim",
+   "pigment": "#e9c93a",
+   "rough": 0.4,
+   "metal": 0.0
+  }
+ },
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 4.0,
+ "credit": "\"VinFast Herio Green\" by Atum World, github.com/anka-ventures-labs/atum-world, measured from photographs. The name and the shape are VinFast's"
+}

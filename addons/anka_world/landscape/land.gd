@@ -157,7 +157,7 @@ func _wait() -> void:
 
 
 func _show() -> void:
-	WorkerThreadPool.wait_for_group_task_completion(_task)
+	Threads.finish_group(_task)
 	_task = -1
 	for k in _batch.size():
 		if _made[k] == null: continue

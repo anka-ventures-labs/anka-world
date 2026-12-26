@@ -1,0 +1,172 @@
+{
+ "points": {
+  "lamp_top": [
+   0.16529,
+   0.82593,
+   -0.38078
+  ],
+  "lamp_low": [
+   0.17812,
+   0.68049,
+   -0.46841
+  ],
+  "badge_tip": [
+   0.046,
+   0.69265,
+   -0.54241
+  ],
+  "badge_low": [
+   -4e-05,
+   0.62373,
+   -0.58347
+  ],
+  "rim_kink": [
+   0.21657,
+   0.61936,
+   -0.44501
+  ],
+  "mat_tip": [
+   0.19588,
+   0.37581,
+   0.14452
+  ],
+  "seam_mat": [
+   0.12283,
+   0.37062,
+   0.03827
+  ],
+  "seam_top": [
+   0.11218,
+   0.62058,
+   0.07431
+  ],
+  "paint_corner": [
+   0.19484,
+   0.27732,
+   0.22746
+  ],
+  "rest_tip": [
+   0.23043,
+   0.42894,
+   0.3526
+  ],
+  "signal_front": [
+   0.13331,
+   0.64193,
+   0.66523
+  ],
+  "signal_back": [
+   0.0764,
+   0.611,
+   0.82297
+  ],
+  "flap_tip": [
+   0.01968,
+   0.28967,
+   0.94093
+  ],
+  "tray_bolt": [
+   0.18148,
+   0.19096,
+   0.13153
+  ],
+  "arm_bolt": [
+   0.16642,
+   0.30719,
+   0.42285
+  ],
+  "rail_foot": [
+   0.14571,
+   0.71666,
+   0.5068
+  ],
+  "inner_a": [
+   0.19537,
+   0.54073,
+   -0.40611
+  ],
+  "hook": [
+   0.00097,
+   0.73198,
+   -0.27738
+  ],
+  "joint": [
+   -0.00135,
+   0.86128,
+   -0.24205
+  ]
+ },
+ "miss_mm": {
+  "cream": {
+   "lamp_topL": 0.9,
+   "lamp_lowL": 1.2,
+   "badge_tipL": 0.9,
+   "badge_lowL": 1.8,
+   "rim_kinkL": 1.5,
+   "mat_tipL": 3.0,
+   "seam_matL": 0.7,
+   "seam_topL": 1.5,
+   "paint_cornerL": 1.4,
+   "rest_tipL": 3.9,
+   "signal_frontL": 3.0,
+   "signal_backL": 7.3,
+   "flap_tipL": 2.8,
+   "arm_boltL": 9.6,
+   "rail_footL": 3.5
+  },
+  "street1": {
+   "rim_kinkR": 0.5,
+   "mat_tipR": 3.8,
+   "seam_matR": 0.8,
+   "seam_topR": 1.0,
+   "paint_cornerR": 3.2,
+   "rest_tipR": 1.6,
+   "signal_frontR": 2.0,
+   "signal_backR": 2.6,
+   "flap_tipR": 1.6,
+   "tray_boltR": 0.8,
+   "arm_boltR": 2.2,
+   "rail_footR": 2.4,
+   "inner_aR": 1.8,
+   "hookR": 1.6,
+   "jointR": 3.3
+  },
+  "street2": {
+   "rim_kinkR": 0.4,
+   "mat_tipR": 3.5,
+   "seam_matR": 2.2,
+   "seam_topR": 2.7,
+   "paint_cornerR": 6.2,
+   "rest_tipR": 3.8,
+   "signal_frontR": 1.4,
+   "signal_backR": 4.3,
+   "flap_tipR": 2.7,
+   "tray_boltR": 0.6,
+   "arm_boltR": 1.7,
+   "rail_footR": 4.0,
+   "inner_aR": 1.7,
+   "hookR": 2.0,
+   "jointR": 1.3
+  },
+  "quarter": {
+   "lamp_topL": 0.8,
+   "lamp_lowL": 1.4,
+   "badge_tipL": 1.2,
+   "badge_lowL": 2.8,
+   "mat_tipL": 4.0,
+   "rest_tipL": 4.1,
+   "signal_frontL": 4.9,
+   "rail_footL": 4.8
+  },
+  "behind": {
+   "rim_kink": 3.9,
+   "mat_tip": 4.5,
+   "paint_corner": 2.3,
+   "rest_tip": 8.4,
+   "signal_front": 4.3,
+   "signal_back": 3.5,
+   "arm_bolt": 2.3,
+   "inner_a": 5.0
+  }
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "about": "sRGB. The nine names are those of VinFast's product page for the Vento; the word in brackets is the seat's colour. The colours are read in the brochure's nine pictures between light and shade. `sill` is the lower half of the sides and the inside of the shield: they have the paint's own colour, but matt black with the last two. `rim` is also the headlamp's frame: silver, black with the last two. With the red seat the rims are gold, and so is the frame here, which the picture has dark. A far copy has room for four finishes that change, so the plastic under the seat is one dark grey for all. The black stripes of the last two, on sills and flanks, are left out. Metal and flake are chosen by eye.",
+ "paints": {
+  "Xanh (yên nâu)": {
+   "pigment": "#2458a0",
+   "metal": 0.4,
+   "flake": 0.45,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Đỏ tươi (yên nâu)": {
+   "pigment": "#a5141b",
+   "metal": 0.3,
+   "flake": 0.4,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Cam (yên nâu)": {
+   "pigment": "#a33a1e",
+   "metal": 0.4,
+   "flake": 0.45,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Xanh ngọc (yên nâu)": {
+   "pigment": "#a3bfae",
+   "metal": 0.1,
+   "flake": 0.25,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Trắng (yên nâu)": {
+   "pigment": "#e8e9e8",
+   "metal": 0.05,
+   "flake": 0.35,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Đen (yên nâu)": {
+   "pigment": "#1f2022",
+   "metal": 0.15,
+   "flake": 0.2,
+   "also": {
+    "sill": "same",
+    "seat": "#5a4336",
+    "mat": "#3d322d",
+    "rim": "#b9bbbc"
+   }
+  },
+  "Trắng (yên đỏ)": {
+   "pigment": "#e8e9e8",
+   "metal": 0.05,
+   "flake": 0.35,
+   "also": {
+    "sill": "same",
+    "seat": "#7c2c30",
+    "mat": "#3d322d",
+    "rim": "#a08c62"
+   }
+  },
+  "Đỏ tem đen (yên đen)": {
+   "pigment": "#a5141b",
+   "metal": 0.3,
+   "flake": 0.4,
+   "also": {
+    "sill": "#1a1a1c",
+    "seat": "#1c1c1e",
+    "mat": "#202022",
+    "rim": "#141416"
+   }
+  },
+  "Vàng (yên đen)": {
+   "pigment": "#e3b21f",
+   "metal": 0.05,
+   "flake": 0.15,
+   "also": {
+    "sill": "#1a1a1c",
+    "seat": "#1c1c1e",
+    "mat": "#202022",
+    "rim": "#141416"
+   }
+  }
+ }
+}

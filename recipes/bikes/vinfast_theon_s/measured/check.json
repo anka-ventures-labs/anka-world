@@ -1,0 +1,49 @@
+{
+ "d_right": {
+  "points": 34494,
+  "median": 1.6,
+  "p90": 7.7,
+  "p95": 9.8,
+  "worst": 31.6,
+  "within_10": 0.9524,
+  "within_15": 0.9781,
+  "worst_at": [
+   240.0,
+   1376.0
+  ]
+ },
+ "d_left": {
+  "points": 38050,
+  "median": 2.0,
+  "p90": 8.4,
+  "p95": 11.4,
+  "worst": 50.1,
+  "within_10": 0.9338,
+  "within_15": 0.9648,
+  "worst_at": [
+   2756.0,
+   2650.0
+  ]
+ },
+ "d_front": {
+  "points": 28410,
+  "median": 2.2,
+  "p90": 7.8,
+  "p95": 10.3,
+  "worst": 28.8,
+  "within_10": 0.9442,
+  "within_15": 0.9955,
+  "worst_at": [
+   2793.0,
+   2567.0
+  ]
+ },
+ "sizes_mm": {
+  "length": 2003,
+  "width over the grips": 690,
+  "width over the mirrors": 791,
+  "height of the cowl": 1145,
+  "height of the mirrors": 1231,
+  "wheelbase": 1350
+ }
+}

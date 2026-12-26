@@ -1,0 +1,30 @@
+{
+ "bonnet, side b2": {
+  "median": 1.7,
+  "worst": 31.0
+ },
+ "roof, rear h1": {
+  "median": 3.4,
+  "worst": 7.9
+ },
+ "roof, rear a2": {
+  "median": -18.3,
+  "worst": -23.3
+ },
+ "left flank, rear a2": {
+  "median": 1.7,
+  "worst": 13.0
+ },
+ "right flank, rear a2": {
+  "median": -11.0,
+  "worst": -34.3
+ },
+ "tail, side b2": {
+  "median": -14.2,
+  "worst": -42.1
+ },
+ "nose, side of m2-side a1": {
+  "median": 2.5,
+  "worst": -16.5
+ }
+}

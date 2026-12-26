@@ -1,0 +1,41 @@
+{
+ "about": "sRGB. The four names are those of Honda Viet Nam's catalogue and product page (2024). The colours are read in the catalogue's four pictures and, for black, white and red, in larger ones on the product page, between light and shade. `amber` is the second colour of the decal on the flank. Metal and flake are chosen by eye.",
+ "paints": {
+  "Đen nhám": {
+   "pigment": "#2b2c2f",
+   "metal": 0.25,
+   "flake": 0.1,
+   "rough": 0.55,
+   "also": {
+    "amber": "#a5661c"
+   }
+  },
+  "Trắng": {
+   "pigment": "#e6e8ea",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.3,
+   "also": {
+    "amber": "#4a86a8"
+   }
+  },
+  "Xanh": {
+   "pigment": "#1c3670",
+   "metal": 0.35,
+   "flake": 0.4,
+   "rough": 0.3,
+   "also": {
+    "amber": "#7fb0c8"
+   }
+  },
+  "Đỏ": {
+   "pigment": "#c3151d",
+   "metal": 0.1,
+   "flake": 0.2,
+   "rough": 0.3,
+   "also": {
+    "amber": "#5a5d62"
+   }
+  }
+ }
+}

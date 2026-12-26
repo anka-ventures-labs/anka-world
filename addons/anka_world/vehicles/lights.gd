@@ -1,17 +1,21 @@
 extends Node3D
 ## What a car's lamps show and throw. Finishes named drl, beam, tail, turn-fl, turn-fr, turn-rl, turn-rr and in-strip are its lamps
-## (bodywork.gd). The sheet's "lights" says where the light starts:
+## (bodywork.gd). Where there is a `brake` the tail does not brake, `turn-l` and `turn-r` are lamps of a whole side, and `reverse` is white. The sheet's "lights" says where the light starts:
 ##   beam  {at, reach, low}        between the headlamps, and how far ahead and how high the cut-off meets the road
 ##   glow  {front, rear}           right-hand corner lamps, for the amber on the road beside them. The left is its mirror image
 ##   own_turns ["f", "r"]          ends whose indicators are lamps of their own, dark until they blink. Otherwise the daytime or tail lamp blinks
+##   saloon ["floor", "seat"]      a bus by night: its finish `saloon` is a lamp then, which lights these finishes
 ##   day false                     a car from before daytime lamps: drl, and by day the tail lamps, are off
 
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const LOW_BEAM := 506.0 / PI
 const IN_RAIN := 32.0 / PI
 const AMBER := Color(1.0, 0.36, 0.02)
 const WHITE := Color(0.96, 0.98, 1.0)
-const RED := Color(1.0, 0.07, 0.03)
+# The picture's tone curve (AgX) turns a pure red lamp orange: 216, 48, 0 on the screen. This much blue brings it back to the red of tail lamps.
+const RED := Color(1.0, 0.0, 0.24)
+# Lamps over the seats of a bus, and how light a white card is under them.
+const SALOON := {"lamp": 3.0, "card": 2.0}
 const LINE := Color(1.0, 0.42, 0.16)
 # An indicator's beat, and how much of it is lit. The rules allow 60 to 120 a minute.
 const BEAT := 0.78
@@ -25,10 +29,13 @@ var glows := {}
 var lit := {}
 ## True while an indicator is lit, for its tick.
 var ticking := false
+## Whether it goes backwards. Set it before sync().
+var back := false
 ## Corners whose lamps are broken: "fl", "fr", "rl", "rr".
 var out := {}
 var _clock := 0.0
 var _own := []
+var _saloon := []
 var _day := true
 static var _pattern: ImageTexture
 
@@ -51,6 +58,7 @@ static func pattern() -> Image:
 func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
 	_own = plan.get("own_turns", [])
 	_day = plan.get("day", true)
+	_saloon = plan.get("saloon", [])
 	if not throws: return
 	if plan.has("beam"): _throw(plan.beam, kerb)
 	for end in plan.get("glow", {}):
@@ -114,16 +122,23 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 	lit = {
 		"drl": [2.2 if shows else 0.0, WHITE],
 		"beam": [5.0 if burns else 0.0, WHITE],
-		"tail": [2.4 if slowing else (0.8 if shows else 0.0), RED],
+		"tail": [2.4 if slowing and not body.finishes.has("brake") else (0.6 if shows else 0.0), RED],
+		"brake": [2.6 if slowing else 0.0, RED],
+		"reverse": [2.4 if back else 0.0, WHITE],
 	}
 	for side in ["l", "r"]:
 		var on := ticking and (turn == 2 or turn == (-1 if side == "l" else 1))
 		# The daytime lamp gives way to the indicator while it is signalling.
 		lit["turn-f" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "f" in _own else lit.drl)
 		lit["turn-r" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "r" in _own else lit.tail)
+		lit["turn-" + side] = [3.0 if on else 0.0, AMBER]
 		for end in ["f", "r"]:
 			if glows.has(end + side): glows[end + side].visible = on and not out.has(end + side)
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]
+	if _saloon:
+		var over := smoothstep(0.05, 0.6, night) if awake else 0.0
+		lit.saloon = [SALOON.lamp * over, WHITE]
+		body.lamplight(_saloon, Vector3(0.93, 0.97, 1.0) * SALOON.card * over)
 	for lamp in lit: body.light(lamp, lit[lamp][0], lit[lamp][1])
 	if not beam: return
 	var left := (0.0 if out.has("fl") else 0.5) + (0.0 if out.has("fr") else 0.5)

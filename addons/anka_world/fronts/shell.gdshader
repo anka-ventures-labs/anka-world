@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 // A strip of a front from afar: one quad on which each cell is worked out, with the depth of its opening.
 #include "front.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 
 varying vec3 v_size;
 varying flat ivec2 v_what;    // palette, kind
@@ -136,7 +136,7 @@ void fragment() {
 					vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0), bars = texelFetch(anka_front_paint, ivec2(3, palette), 0);
 					bool dark = t[7].x > 0.0 && b.y < s + t[7].x;
 					float share = anka_front_lit * t[6].z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along - p + vec2(w, h) * 0.5);
-					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
+					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a);
 					glass = true;
 					float mirror;
 					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, anka_front_afar > 0.0 ? anka_lamplight(world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
@@ -193,7 +193,7 @@ void fragment() {
 			vec4 board = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
 			board = anka_unsigned(board, seed, texelFetch(anka_front_kinds, ivec2(13, v_what.y), 0).x);
 			color = board.rgb;
-			glow = color * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
+			glow = color * board.a * (anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3 + anka_front_outside * anka_front_sign_day);
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
 			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;

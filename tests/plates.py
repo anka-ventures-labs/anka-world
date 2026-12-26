@@ -30,6 +30,15 @@ with tempfile.TemporaryDirectory() as folder:
     one = sheet[:330]
     y, x = np.where((one[..., 2] > 150) & (one[..., 0] < 90))
     assert abs(x.min() - 50) < 10 and abs(x.max() - 610) < 10 and abs(y.min() - 160) < 6 and abs(y.max() - 280) < 6, "as wide and high as asked, in its place"
+    layout["fine"], layout["front"] = 1, dict(size=[520, 110], lines=[dict(same="{1} {0}", font="any.ttf", at=[260, 55], height=60, wide=440, colour="#00aa00")])
+    (folder / "layout.json").write_text(json.dumps(layout))
+    plates.main(folder / "layout.json", folder / "both")
+    assert json.loads((folder / "both/plates.json").read_text()) == {"size": [0.33, 0.165], "count": 9, "front": [0.52, 0.11]}
+    front = np.asarray(Image.open(folder / "both/front.png.bin").convert("RGB")).astype(int)
+    assert front.shape == (110 * 9, 520, 3) and np.asarray(Image.open(folder / "both/plates.png.bin")).shape == (165 * 9, 330)
+    x = np.where((front[:110, :, 1] > 130) & (front[:110, :, 0] < 90))[1]
+    assert abs(x.min() - 40) < 6 and abs(x.max() - 480) < 6, "the front one has a shape of its own"
+    assert len({front[i * 110:i * 110 + 110].tobytes() for i in range(9)}) == 9, "and the number of its car"
     try:
         plates.numbers(dict(layout, lines=[dict(number="[AB]")]))
     except SystemExit:

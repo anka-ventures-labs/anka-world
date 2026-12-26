@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 import shapely
 import shapely.ops
-from shapely.strtree import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import polygonize_full, unary_union
+from shapely.strtree import STRtree
 
 HERE = Path(__file__).resolve().parent
 FOOT = {"Footway", "SharedUse"}
@@ -373,10 +373,10 @@ def buildings(town, rules, above=None):
         if tags["building"] in ("no", "roof") or not shape.intersects(town.box): continue
         if (number(tags.get("min_height")) or 0) > 2 or (number(tags.get("building:min_level")) or 0) >= 1: continue
         high, levels = number(tags.get("height")), number(tags.get("building:levels"))
-        said = "height" if high else "levels" if levels else "guess"
+        said = tags.get("height:from") or ("height" if high else "levels" if levels else "guess")
         if above is not None and said == "guess":
-            high = roof(shape, above, rules["storeys"][1] * rules["storey"] + 2.5)
-            if high: said = "laser"
+            seen = roof(shape, above, rules["storeys"][1] * rules["storey"] + 2.5)
+            if seen: high, said = seen, "laser"
         if not high:
             if not levels:
                 low, top = rules["small_storeys" if shape.area < rules["small_area"] else "storeys"]
@@ -442,6 +442,10 @@ class Road:
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
         self.foot = all(t in FOOT | {"Sidewalk"} for t, _ in said)
         self.lanes = [] if self.foot else [[t, on, usual(t)] for t, on in said if t != "Sidewalk"]
+        # Where the map is silent about it, a kind of street may be taken to have a strip to park on, on the near side of its first lane.
+        if self.lanes and self.kind in rules.get("lay_by", []) and not any(l[0] == "Parking" for l in self.lanes) and not any(k.startswith("parking") for k in tags) and not (tags.get("width:carriageway") or tags.get("width")):
+            near = -1 if self.lanes[-1][0] == "Driving" and self.lanes[-1][1] == (rules["side"] == "right" or self.lanes[0][1] == self.lanes[-1][1]) else 0
+            if self.lanes[near][0] == "Driving": self.lanes.insert(len(self.lanes) if near else 0, ["Parking", self.lanes[near][1], usual("Parking")])
         real = number(tags.get("width:carriageway") or tags.get("width"))
         self.known = bool(real)
         if self.foot:
@@ -653,7 +657,8 @@ def network(town, made, rules, solid):
             i, o = (road.ends[1], road.ends[0]) if on else (road.ends[0], road.ends[1])
             row = dict(id=len(rows), points=points, width=round(wide, 2), speed=round((limit or rules["speeds"].get(road.kind, 30)) / 3.6, 2),
                        road=r, to=i, on=on, name=road.name, kind=road.kind, order=shift if on else -shift, rank=len(RANK) - RANK.index(road.kind) if road.kind in RANK else 0, who=who, arrow=arrow, next=[])
-            row["clear"] = round(min(LineString(points).distance(solid), 9.0) * 2, 2) if not solid.is_empty else 9.0
+            path = LineString(points)
+            row["clear"] = round(min((path.distance(houses.geometries[k]) for k in houses.query(path, "dwithin", 9.0)), default=9.0) * 2, 2) if houses else 9.0
             row["swept"] = swept(points[:0], points, points[:0], houses)
             rows.append(row)
             ends.setdefault(i, {}).setdefault(r, []).append(row)
@@ -685,18 +690,25 @@ def network(town, made, rules, solid):
         ways += [(one, two, (a, b) in back) for a, b in pairs + back for one, two in sorted(lead(a, b, False)) if one not in some]
         for one, two, around in ways: steps.setdefault(one, []).append((two, around))
     inner = {row["id"] for row in rows if made["roads"][row["road"]].inner}
-    def through(one, seen=()):
-        """Every lane outside that can be reached across the junction, however many parts it has."""
-        for two, back in steps.get(one, []):
-            if two not in inner: yield two, back
-            elif two not in seen and len(seen) < 6: yield from through(two, (*seen, two))
+    def through(one):
+        """Every lane outside that can be reached across the junction, over at most six pieces inside it."""
+        found, seen, front = set(), {one}, [one]
+        for _ in range(7):
+            on = [step for here in front for step in steps.get(here, [])]
+            found |= {(two, back) for two, back in on if two not in inner}
+            front = sorted({two for two, _ in on if two in inner} - seen)
+            seen |= set(front)
+        return found
+    bound = {}
+    for row in rows[:lanes_]:
+        if row["id"] not in inner: bound.setdefault(row["to"], []).append(row)
     for g, parts in sorted(groups.items()):
         ids = {j["id"] for j in parts}
         lit = any(j["control"] == "Signalled" for j in parts)
-        ins = [row for row in rows[:lanes_] if row["id"] not in inner and row["to"] in ids]
+        ins = sorted((row for i in ids for row in bound.get(i, [])), key=lambda row: row["id"])
         axis = None
         for first in ins:
-            ways = dict(sorted(set(through(first["id"])), reverse=True))
+            ways = dict(sorted(through(first["id"]), reverse=True))
             # Back the way one came only if there is no other.
             back = {two for two in ways if ways[two] or (len(parts) > 1 and turning(first, rows[two]) == "round")}
             if len(back) < len(ways): ways = {two: False for two in sorted(ways) if two not in back}

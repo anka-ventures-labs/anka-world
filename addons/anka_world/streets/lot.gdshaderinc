@@ -1,6 +1,7 @@
 // Ground of a car park: a scan's grain over a finish's own colour, the stains of an aerial photograph in the vertex colour, and paint worn off the stones. lot.gd sets it.
 #include "res://addons/anka_world/environment/field.gdshaderinc"
 #include "res://addons/anka_world/weather/wet.gdshaderinc"
+#include "res://addons/anka_world/paving/wear.gdshaderinc"
 uniform vec3 colour : source_color = vec3(0.2);
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 // The grain's own mean, linear, so that the finish keeps its colour.
@@ -49,10 +50,7 @@ void fragment() {
 	base *= 1.0 - 0.55 * gap;
 #ifdef LOT_PAINT
 	// It goes first where tyres turn, and from the tops of the stones. Far off only its share is left.
-	float patchy = mix(anka_wet_noise(place.xz * 0.9), anka_wet_noise(place.xz * 5.0), 0.45);
-	float gone = worn * 1.25 - 0.55 * patchy + 0.22 * (light - 1.0);
-	float keep = 1.0 - smoothstep(0.28, 0.62, gone);
-	ALPHA = keep * 0.92;
+	ALPHA = anka_paint_left(place.xz, worn, light) * 0.92;
 #endif
 	float roughness = rough;
 	float specular = 0.4;

@@ -3,7 +3,7 @@ extends Node
 ## A row of the sheet's cabin.mirrors: {part, center, span, yaw, tilt, fov, toe} with angles in degrees and `toe` in radians, 0 for the
 ## one in the middle. The glass itself is the body's <part>_mirror.
 
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Glass := preload("mirror.gdshader")
 # How far the outer ones look down at the kerb while reversing, radians.
 const DIP := 0.215
@@ -23,7 +23,7 @@ func setup(body, rows: Array, across := 320) -> void:
 		add_child(viewport)
 		var camera := Camera3D.new()
 		# The middle one looks back through the car, past its seats.
-		camera.cull_mask = 1 | Surroundings.LAYER | (0 if row.toe != 0 else Surroundings.INSIDE)
+		camera.cull_mask = 1 | Surroundings.LAYER | Surroundings.SMALL | (0 if row.toe != 0 else Surroundings.INSIDE)
 		camera.near = 0.12
 		camera.far = 650
 		camera.fov = row.fov
@@ -57,6 +57,10 @@ static func charted(mesh: Mesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return out
+
+
+## The cameras whose pictures somebody in the car sees, for whoever has to know what is looked at: streets/fleet.gd's `eyes`. None from the street.
+func eyes() -> Array: return views.map(func(view): return view.camera) if _inside else []
 
 
 ## False when all four corners lie outside one side of the picture.

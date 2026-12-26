@@ -1,0 +1,12 @@
+{
+ "about": "sRGB. The names are those of VinFast's brochure of July 2025, page 2: the first five of the Evo Grand, the last two of the Evo Grand Lite, whose body is the same. Sand, olive and lavender: the side of the body in VinFast's studio pictures, between its light and its shade; the brochure's dots (#b2a28c, #afd3aa, #e4c2d9) are flatter and, for olive, greener. Red, yellow, white and black: the brochure's dots, made a little duller, for no picture shows these paints but black and white. Metal and flake are chosen by eye. The lettering is dark grey; on black it was made lighter, as the picture of the black one has it.",
+ "paints": {
+  "Vàng Cát": {"pigment": "#cbb594", "metal": 0.05, "flake": 0.12, "also": {"decal": "#4a4642"}},
+  "Xanh Oliu": {"pigment": "#a6b5a0", "metal": 0.1, "flake": 0.2, "also": {"decal": "#4a4642"}},
+  "Đỏ": {"pigment": "#b5121a", "metal": 0.25, "flake": 0.35, "also": {"decal": "#3a3230"}},
+  "Trắng Ngọc Trai": {"pigment": "#e9eae8", "metal": 0.05, "flake": 0.3, "also": {"decal": "#5a5753"}},
+  "Đen Nhám": {"pigment": "#232426", "metal": 0.1, "flake": 0.12, "also": {"decal": "#77767a"}},
+  "Lavender sữa": {"pigment": "#b7a2bd", "metal": 0.1, "flake": 0.2, "also": {"decal": "#4a4642"}},
+  "Vàng tươi": {"pigment": "#ecb62f", "metal": 0.05, "flake": 0.15, "also": {"decal": "#4a4642"}}
+ }
+}

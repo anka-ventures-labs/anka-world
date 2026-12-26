@@ -5,6 +5,8 @@ extends Node3D
 const Bank := preload("bank.gd")
 const SLOWEST := 5.0 # m/s of closing speed. Below this there is no "pass".
 const WIDEST := 25.0 # metres at the nearest point
+# Seconds between two looks at who is coming. Those that are heard already are followed in every frame.
+const LOOKS := 0.06
 
 class Pass:
 	var player: AudioStreamPlayer3D
@@ -23,6 +25,7 @@ var _going := {}
 var _done := {}
 var _next := {}
 var _seen := {}
+var _since := 0.0
 var _idle: Array[AudioStreamPlayer3D] = []
 
 
@@ -58,6 +61,27 @@ func setup(source: Bank, on: StringName) -> void:
 # `sources` maps an id to its position. `loss` in dB for walls and glass.
 func update(dt: float, listener: Vector3, sources: Dictionary, loss := 0.0) -> void:
 	if muted or dt <= 0.0 or not bank: return
+	_since += dt
+	if _since >= LOOKS:
+		_look(_since, listener, sources)
+		_since = 0.0
+	else:
+		for id in _going:
+			if sources.has(id): _going[id].player.global_position = sources[id]
+	for id in _going.keys():
+		var item: Pass = _going[id]
+		item.age += dt
+		if not sources.has(id): item.fading = true
+		var gain := db_to_linear(Bank.gain(item.level - loss))
+		var toward := 0.0 if item.fading else gain
+		item.player.volume_linear = move_toward(item.player.volume_linear, toward, dt * maxf(gain, 0.05) * 2.5)
+		if not item.player.playing or (item.fading and item.player.volume_linear <= 0.0005):
+			item.player.stop()
+			_idle.append(item.player)
+			_going.erase(id)
+
+
+func _look(dt: float, listener: Vector3, sources: Dictionary) -> void:
 	var ear: Vector3 = _seen.get("", listener)
 	var ear_moves := (listener - ear) / dt
 	_seen[""] = listener
@@ -94,17 +118,6 @@ func update(dt: float, listener: Vector3, sources: Dictionary, loss := 0.0) -> v
 			_seen.erase(id)
 			_done.erase(id)
 			_next.erase(id)
-	for id in _going.keys():
-		var item: Pass = _going[id]
-		item.age += dt
-		if not sources.has(id): item.fading = true
-		var gain := db_to_linear(Bank.gain(item.level - loss))
-		var toward := 0.0 if item.fading else gain
-		item.player.volume_linear = move_toward(item.player.volume_linear, toward, dt * maxf(gain, 0.05) * 2.5)
-		if not item.player.playing or (item.fading and item.player.volume_linear <= 0.0005):
-			item.player.stop()
-			_idle.append(item.player)
-			_going.erase(id)
 
 
 ## The whole world has moved by `by`, with all that drives in it: onward/road.gd.

@@ -1,0 +1,36 @@
+{
+ "id": "vinfast_limo_taxi",
+ "base": "vinfast_limo",
+ "name": "VinFast Limo Green, 2025 on, as a Hanoi taxi",
+ "source": {
+  "title": "VinFast Limo Green as a taxi, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_limo"
+ },
+ "credit": "VinFast Limo Green as a taxi, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_limo. Not made or endorsed by VinFast",
+ "size": [
+  4.74,
+  1.872,
+  1.728
+ ],
+ "wheelbase": 2.84,
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

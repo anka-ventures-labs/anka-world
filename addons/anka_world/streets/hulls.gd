@@ -7,6 +7,7 @@ extends Node3D
 ## A hull is the light copy that is drawn from afar, `far.glb.bin`, one shape for each finish, so glass is glass and a tyre is rubber. Cars of one folder share their shapes. The hull is as
 ## stiff as the drawing: doors stay shut and wheels straight, but `bend` pushes it in as a wreck.gd says. Nobody is moved by a blow here: see the signal.
 
+const Threads := preload("../threads.gd")
 const Blow := preload("../blow.gd")
 const Car := preload("../vehicles/car.gd")
 const Bodywork := preload("../dressing/bodywork.gd")
@@ -87,7 +88,7 @@ func _physics_process(_dt: float) -> void:
 	for job in _waits.duplicate():
 		if not job.has("made"):
 			if not WorkerThreadPool.is_task_completed(job.task): continue
-			WorkerThreadPool.wait_for_task_completion(job.task)
+			Threads.finish(job.task)
 			job.made = []
 		var ids := _bends.keys().filter(func(id): return is_same(_bends[id], job) and is_same(bodies.get(id), job.body))
 		if ids and job.made.size() < job.out.size():
@@ -105,7 +106,7 @@ func _physics_process(_dt: float) -> void:
 
 
 func _exit_tree() -> void:
-	for job in _waits: if not job.has("made"): WorkerThreadPool.wait_for_task_completion(job.task)
+	for job in _waits: if not job.has("made"): Threads.finish(job.task)
 	_waits.clear()
 	_bends.clear()
 
@@ -144,7 +145,7 @@ func _make(id, folder: String) -> void:
 ## {shapes, surfaces} of a car's folder, made once, or {} if it has no light copy.
 static func shapes(folder: String) -> Dictionary:
 	if _made.has(folder): return _made[folder]
-	var path := folder.path_join("far.glb.bin")
+	var path := "" if Car.Folder.wrong(folder) else Car.Folder.files(folder, "far.glb.bin")[0]
 	if not FileAccess.file_exists(path):
 		push_error("No light copy of %s, so nothing stops at it" % folder)
 		_made[folder] = {}
@@ -152,6 +153,7 @@ static func shapes(folder: String) -> Dictionary:
 	var sheet := Car.sheet_of(folder)
 	var points := {}
 	var model := Bodywork.read(path)
+	Car.Folder.fit(model, sheet, null)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var finish := String(part.name).get_slice("_", 1)
 		var matter := matter_of(finish, sheet.finishes.get(finish, {}))

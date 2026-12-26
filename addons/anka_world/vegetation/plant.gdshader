@@ -23,6 +23,8 @@ uniform vec3 cured_filter = vec3(1.0);
 // Albedo from the foot of the plant to its tips. Wood and old growth below.
 uniform vec2 leaf_tone = vec2(0.85, 1.1);
 uniform vec3 backlight = vec3(0.29, 0.34, 0.13);
+// Light of the sky that comes through a leaf from behind, as planting/leaf.gdshader has it: light on level ground, none unless a place brings it.
+uniform vec3 daylight = vec3(0.0);
 // Sky and sun a leaf at the very core of the dome still receives, and how
 // far from the core, in dome units, a leaf is in the open.
 uniform vec2 core_light = vec2(0.42, 0.5);
@@ -120,6 +122,7 @@ void fragment() {
 	// Rounded over the dome on both faces of a card, as far forms are.
 	NORMAL = normalize(crown_normal);
 	BACKLIGHT = tint * backlight;
+	EMISSION = anka_through_leaves(tint, backlight, daylight * anka_field_surface(place, vec3(0.0, 1.0, 0.0)).x, 0.5 - 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	vec2 light = anka_foliage_light(place, crown, deep);

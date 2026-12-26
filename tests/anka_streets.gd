@@ -37,12 +37,66 @@ func run(work: String) -> void:
 		carried(town, name)
 		town.queue_free()
 		await process_frame
+	joined(work)
 	enclosed(work)
 	forked()
 	bends()
 	parked()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
+
+
+# The same town in squares of four sections: as many triangles of every finish, in far fewer meshes.
+func joined(work: String) -> void:
+	var counts := []
+	var meshes := []
+	var marks := {}
+	var i := 0
+	for finish in ["road", "pavement", "kerb", "ground", "line_centre", "line_lane", "line_stop", "zebra", "grass", "path"]:
+		marks[finish] = Color8(i + 1, i % 3, 0, 0)
+		i += 1
+	for whole in [false, true]:
+		var town := Town.new()
+		root.add_child(town)
+		town.reach = 5000.0
+		if whole:
+			town.block = 128.0
+			town.together = {"material": StandardMaterial3D.new(), "marks": marks}
+			town.without = ["roof"]
+		town.open(work.path_join("town_right"))
+		# Begun on another thread beforehand, or not: it comes to the same.
+		if whole: town.ahead(Vector3.ZERO)
+		town.fill(Vector3.ZERO)
+		var by := {}
+		var nodes := town.find_children("*", "MeshInstance3D", true, false)
+		for node: MeshInstance3D in nodes:
+			for k in node.mesh.get_surface_count():
+				var arrays := node.mesh.surface_get_arrays(k)
+				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				if not whole:
+					var finish: String = node.mesh.surface_get_material(k).resource_name
+					by[finish] = by.get(finish, 0) + index.size() / 3
+				elif node.name == "level":
+					var mark: PackedByteArray = arrays[Mesh.ARRAY_CUSTOM0]
+					for t in range(0, index.size(), 3):
+						var is_: Color = Color8(mark[index[t] * 4], mark[index[t] * 4 + 1], 0, 0)
+						by[marks.find_key(is_)] = by.get(marks.find_key(is_), 0) + 1
+					check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and node.material_override == town.together.material, "level ground throws no shadow")
+				elif node.name == "cast":
+					by.shadow = by.get("shadow", 0) + index.size() / 3
+					check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "kerbs do")
+				else: by[String(node.name)] = by.get(String(node.name), 0) + index.size() / 3
+		counts.append(by)
+		meshes.append(nodes.size())
+		check(town.complete(Vector3.ZERO), "all of it is there")
+		town.reach = 10.0
+		town.follow(Vector3(9000, 0, 0))
+		check(town.shown.is_empty(), "and gone")
+		town.free()
+	check(counts[1].get("shadow", 0) == counts[0].kerb and not counts[1].has("roof"), "a kerb's shadow, and no roofs")
+	for finish in counts[0]:
+		if finish != "roof": check(counts[0][finish] == counts[1].get(finish, 0), "%s: %d triangles, joined %d" % [finish, counts[0][finish], counts[1].get(finish, 0)])
+	check(meshes[1] < meshes[0], "%d meshes instead of %d" % [meshes[1], meshes[0]])
 
 
 # A yard in which one can walk 90 metres is still a yard.
@@ -196,6 +250,8 @@ func driving(town: Town, name: String, count: int, more: Array) -> void:
 
 
 # Far more than fit. Somebody always gets on.
+# Four minutes with forty-five cars. That not all of them stand at once says little: where cars may drive into a junction that they cannot leave, one or two of them always find a way. So those are counted that have stood for
+# half a minute at the end. With that fault there are 8, without it none.
 func crowded(town: Town, name: String) -> void:
 	var net := town.network()
 	var last := []
@@ -211,12 +267,14 @@ func crowded(town: Town, name: String) -> void:
 		traffic.fill(45, [{}])
 		var jam := 0.0
 		var worst := 0.0
-		for i in 20 * (600 if go == 0 else 20):
+		for i in 20 * (240 if go == 0 else 20):
 			traffic.step(0.05)
 			jam = jam + 0.05 if traffic.vehicles.all(func(v): return v.away or v.v < 0.1) else 0.0
 			worst = maxf(worst, jam)
 			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
 		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
+		var stuck := traffic.vehicles.filter(func(v): return not v.away and v.get("still", 0.0) > 30.0).size()
+		check(stuck <= 4, "%s: %d of %d cars have stood for half a minute" % [name, stuck, traffic.vehicles.size()])
 	check(last[0] == last[1], name + ": the same traffic again")
 
 
@@ -323,6 +381,7 @@ func parked() -> void:
 		traffic.setup(net, 1)
 		traffic.unseen = func(_at): return false
 		traffic.stand(case[0])
+		_alike(traffic, "with %d bodies" % case[0].size())
 		var bike := Traffic.kind({"width": 0.7, "length": 2.0, "pace": 1.3})
 		# A junction piece that is shut shuts what lies behind it as well, for whoever comes from there.
 		var there := func(kind): return traffic.fits(2, kind) and traffic.fits(3, kind)
@@ -350,6 +409,17 @@ func parked() -> void:
 	var free := late.add({}, 5, 100.0)
 	late.stand([stood.call(120.0, 0.0)])
 	check(caught.away and not free.away, "somebody stands in a parked car")
+	late.stand([])
+	# Bit by bit, as rows by the kerb turn up: the same as all at once, and those that only stand beside a lane send nobody away.
+	var all := [stood.call(120.0, 2.9), stood.call(85.0, -1.6), stood.call(8.0, 0.0), stood.call(40.0, 92.0)]
+	late.stand(all)
+	var wanted: Array = net.lanes.map(func(row): return [row.clear, row.get("beside", -1.0), row.get("open", -1.0)])
+	late.stand([])
+	var rider := late.add({}, 3, 60.0)
+	late.stand([all[0]], true)
+	check(not rider.is_empty() and not rider.away, "sent away by a car beside its lane")
+	for body in all.slice(1): late.stand([body], true)
+	check(rider.away and net.lanes.map(func(row): return [row.clear, row.get("beside", -1.0), row.get("open", -1.0)]) == wanted, "rows told one by one leave another room")
 	late.stand([])
 
 
@@ -419,6 +489,10 @@ func manners(town: Town) -> void:
 	van.side = 1.1
 	var rider := traffic.add(BIKE, long, 5.0)
 	for i in 60 * 14: traffic.step(1 / 60.0)
+	_kept(net)
+	_narrower(net)
+	_quickest(net)
+	_calm(net)
 	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
 	# A way to a place, and the end of it.
 	var alley := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Cross Street" and not net.is_turn(id))
@@ -443,3 +517,150 @@ func manners(town: Town) -> void:
 	var here := net.point(long, 20.0)
 	var found := net.nearest(here + net.way(long, 20.0).cross(Vector3.UP) * 0.5, net.way(long, 20.0))
 	check(found.lane == long and absf(found.s - 20.0) < 0.1 and absf(found.off - 0.5) < 0.05, "which lane somebody is in")
+
+
+# Which lanes a sort of vehicle may take, worked out the long way: whatever leads nowhere goes, until nothing does.
+func _alike(traffic: Traffic, what: String) -> void:
+	var net: Network = traffic.net
+	for said in [{}, {"width": 0.7, "length": 2.0}, {"width": 2.5, "length": 11.0, "as": "bus"}]:
+		var kind := Traffic.kind(said)
+		var good := {}
+		for i in net.lanes.size(): if net.takes(i, kind.width, kind.as): good[i] = true
+		var before := -1
+		while good.size() != before:
+			before = good.size()
+			for i in good.keys(): if not net.lanes[i].get("leave", false) and not Array(net.lanes[i].next).any(func(n): return good.has(n)): good.erase(i)
+		check(range(net.lanes.size()).all(func(i): return traffic.fits(i, kind) == good.has(i)), "%s: other lanes for %s than the long way finds" % [what, said])
+
+
+# What costs time is counted: a town is looked through once for each sort of vehicle, however often somebody parks, and nobody's place is worked out twice.
+func _kept(net: Network) -> void:
+	var traffic := Traffic.new()
+	traffic.setup(net, 3)
+	_alike(traffic, "a town")
+	var searched := traffic.searches
+	for i in range(0, net.lanes.size(), 7):
+		if net.is_turn(i) or net.length(i) < 12.0: continue
+		var at := net.point(i, net.length(i) * 0.5)
+		traffic.stand([{"pose": Transform3D(Basis.looking_at(net.way(i, net.length(i) * 0.5)), at), "half": Vector2(0.95, 2.3)}], true)
+	_alike(traffic, "cars right in some lanes")
+	check(traffic.searches == searched, "the whole town was looked through again %d times" % (traffic.searches - searched))
+	traffic.stand([])
+	_alike(traffic, "and gone again")
+	traffic.fill(12, [{}])
+	for i in 30: traffic.step(1 / 30.0)
+	var poses := traffic.poses
+	for i in 4:
+		for v in traffic.vehicles: if not v.away: traffic.pose(v)
+	check(traffic.poses - poses <= traffic.vehicles.size(), "%d places worked out for %d vehicles" % [traffic.poses - poses, traffic.vehicles.size()])
+	# Its place is the one that its lane says, also right after it has moved.
+	for v in traffic.vehicles:
+		if v.away or v.loose: continue
+		traffic.pose(v)
+		v.s = minf(v.s + 0.5, net.length(v.lane))
+		var kept := traffic.pose(v)
+		v.erase("stood")
+		check(kept.is_equal_approx(traffic.pose(v)), "an old place")
+
+
+# Whoever drives far from the eye is moved on in every third step and glides between: as fast as before, without a jerk, and without driving into anybody.
+func _calm(net: Network) -> void:
+	var metres := []
+	var moves := []
+	var jerks := []
+	for eye in [Vector3.INF, Vector3(5000, 0, 5000)]:
+		var traffic := Traffic.new()
+		traffic.setup(net, 11)
+		traffic.unseen = func(_at): return false
+		traffic.eye = eye
+		traffic.fill(14, [{}, {"width": 0.7, "length": 1.9, "axles": 1.3}])
+		var before := traffic.moves
+		var far := 0.0
+		var jerk := 0.0
+		var hit := 0
+		var was := {}
+		for i in 30 * 40:
+			traffic.step(1 / 30.0)
+			for v in traffic.vehicles:
+				if v.away or v.loose: continue
+				var at := traffic.pose(v).origin
+				if was.has(v.id):
+					var went: float = Vector2(at.x - was[v.id][0].x, at.z - was[v.id][0].z).length()
+					far += went
+					jerk = maxf(jerk, absf(went - maxf(v.v, was[v.id][1]) / 30.0))
+				was[v.id] = [at, v.v]
+			if i % 15: continue
+			for a in traffic.vehicles:
+				for b in traffic.vehicles:
+					if a.id < b.id and not a.away and not b.away and Contact.overlap(Traffic.flat(traffic.pose(a)), Traffic.flat(traffic.pose(b)), Traffic._half(a), Traffic._half(b)).depth > 0.3: hit += 1
+		metres.append(far)
+		moves.append(traffic.moves - before)
+		check(hit == 0, "seen from %s two drive through each other %d times" % [eye, hit])
+		jerks.append(jerk)
+	# Whoever is near goes round a corner from one piece of his lane to the next as well.
+	check(jerks[1] < jerks[0] + 0.1, "somebody jerks by %.2f m, and by %.2f where all are moved on in each step" % [jerks[1], jerks[0]])
+	check(moves[1] < moves[0] * 0.4, "%d moves from afar, %d from near" % [moves[1], moves[0]])
+	check(metres[1] > metres[0] * 0.8 and metres[1] < metres[0] * 1.25, "%.0f m from afar, %.0f from near" % [metres[1], metres[0]])
+
+
+# The way that the search towards the goal finds takes no longer than the best one of a search in all directions.
+func _quickest(net: Network) -> void:
+	var cost := func(way: PackedInt32Array) -> float:
+		var sum := 0.0
+		for i in range(1, way.size()):
+			if not net.lanes[way[i - 1]].next.has(way[i]): return INF
+			sum += net.length(way[i]) / net.lanes[way[i]].speed + (1.5 if net.is_turn(way[i]) else 0.0)
+		return sum
+	var other := 0
+	for from in range(0, net.lanes.size(), maxi(net.lanes.size() / 7, 1)):
+		var best := {from: 0.0}
+		var todo := [from]
+		while todo:
+			var here: int = todo.pop_front()
+			for n in net.lanes[here].next:
+				if not net.takes(n, 1.85, "car"): continue
+				var c: float = best[here] + net.length(n) / net.lanes[n].speed + (1.5 if net.is_turn(n) else 0.0)
+				if c < best.get(n, INF) - 1e-9:
+					best[n] = c
+					todo.append(n)
+		for to in range(0, net.lanes.size(), maxi(net.lanes.size() / 40, 1)):
+			var way := net.route(from, to, 1.85, "car")
+			# In small pieces it comes to the same.
+			var asks := net.seek(from, to, 1.85, "car")
+			var pieces := 1
+			while not asks.go_on(3): pieces += 1
+			if asks.way != way or pieces > net.lanes.size(): other += 1
+			if way.is_empty() == best.has(to): other += 1
+			elif way and (way[0] != from or way[-1] != to or absf(cost.call(way) - best[to]) > 1e-3): other += 1
+	check(other == 0, "%d ways are not the quickest" % other)
+
+
+# How much room bodies leave, worked out the long way: every lane against every body.
+func _narrower(net: Network) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var bodies := []
+	for i in 60:
+		var id := dice.randi() % net.lanes.size()
+		var p := net.point(id, dice.randf() * net.length(id)) + Vector3(dice.randf_range(-6, 6), dice.randf_range(-3.5, 3.5) * float(i % 5 == 0), dice.randf_range(-6, 6))
+		bodies.append({"pose": Transform3D(Basis(Vector3.UP, dice.randf() * TAU), p), "half": Vector2(dice.randf_range(0.3, 1.3), dice.randf_range(0.8, 6.0))})
+	net.narrow([])
+	var whole := net.lanes.map(func(lane): return lane.clear)
+	net.narrow(bodies.slice(0, 25))
+	net.narrow(bodies.slice(25), true)
+	var other := 0
+	var shut := 0
+	for id in net.lanes.size():
+		var least := INF
+		for body in bodies:
+			for i in net.at[id].size() - 1:
+				var a: Vector3 = net.at[id][i]
+				var b: Vector3 = net.at[id][i + 1]
+				if body.pose.origin.y < minf(a.y, b.y) - 2.5 or body.pose.origin.y > maxf(a.y, b.y) + 2.5: continue
+				least = minf(least, Network._from_box(Vector2(a.x, a.z), Vector2(b.x, b.z), body.pose, body.half))
+		var room: float = minf(whole[id], least * 2.0) if least <= 4.0 else whole[id]
+		shut += int(room < whole[id])
+		if absf(net.lanes[id].clear - room) > 1e-3: other += 1
+	check(other == 0 and shut > 5, "%d lanes have another room than the long way finds, %d have less" % [other, shut])
+	net.narrow([])
+	check(range(net.lanes.size()).all(func(id): return is_equal_approx(net.lanes[id].clear, whole[id])), "not all room is given back")

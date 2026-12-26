@@ -1,0 +1,29 @@
+{
+ "about": "The pictures of the taxi company's van. Its shape comes from recipes/cars/vinfast_ecvan.",
+ "measured": [
+  {
+   "name": "v0",
+   "title": "Newone - VinFast EC Van Xanh SM GSM 001.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_EC_Van_Xanh_SM_GSM_001.jpg",
+   "used": "camera, marks, lines, outlines, nose, the company's bands"
+  },
+  {
+   "name": "v7",
+   "title": "Newone - VinFast EC Van Xanh SM GSM 008.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_EC_Van_Xanh_SM_GSM_008.jpg",
+   "used": "camera, marks, lines, outlines, tail, lamps"
+  },
+  {
+   "name": "v11",
+   "title": "Newone - VinFast EC Van Xanh SM GSM 012.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_EC_Van_Xanh_SM_GSM_012.jpg",
+   "used": "camera, marks, lines"
+  }
+ ]
+}

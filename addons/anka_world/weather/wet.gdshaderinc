@@ -22,14 +22,14 @@ float anka_wet_noise(vec2 p) {
 		mix(anka_wet_dice(i + vec2(0.0, 1.0)), anka_wet_dice(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// How much water stands at a place: x the film over everything, y a puddle that hides the grain. `grain` is the surface's own height,
+// How much water stands at a place: x the film over everything, y a puddle that hides the grain. `rough_height` is the surface's own height,
 // 0 to 1, so that stones come out of the water before the gaps between them.
-vec2 anka_wet_water(vec3 world, vec3 normal, float grain) {
+vec2 anka_wet_water(vec3 world, vec3 normal, float rough_height) {
 	float open = wet * (anka_sheltered(world + vec3(0.0, 0.02, 0.0)) ? 0.0 : 1.0);
 	float level = smoothstep(0.55, 0.95, normal.y);
 	vec2 anka_at = world.xz + anka_origin;
 	float low = mix(anka_wet_noise(anka_at * 0.11), anka_wet_noise(anka_at * 0.37 + 7.3), 0.38);
-	float stands = smoothstep(0.52, 0.7, low - 0.1 * (grain - 0.5) + 0.06 * (open - 1.0)) * level * puddles * open;
+	float stands = smoothstep(0.52, 0.7, low - 0.1 * (rough_height - 0.5) + 0.06 * (open - 1.0)) * level * puddles * open;
 	// Walls get a share of what the ground gets.
 	return vec2(open * mix(0.45, mix(0.34, 1.0, stands), level), stands);
 }

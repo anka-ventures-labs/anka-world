@@ -57,10 +57,12 @@ func run() -> void:
 	scene.hud.dial.rain_changed.emit(0.7)
 	for i in 5: await process_frame
 	check(scene.hud.guide.visible and scene.hud.dial.visible and scene.drops.visible and scene.wet.amount > 0.0, "Keys, guide, rain")
-	var makers: Array = scene.place.get("credits", []) + ([scene.ride.fleet.credits()] if scene.ride else [])
-	if scene.parked: makers += Array(scene.hud.Fleet.thanks(scene.parked.folders()).split("\n"))
-	for maker in makers: check(maker == "" or scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
+	# Whoever draws the cars of the street knows who made them.
+	var made: String = scene.life.credits() if scene.life else scene.ride.fleet.credits() if scene.ride else ""
+	if scene.ride or scene.life: check(made != "" and scene.hud.credit.text.contains(made), "Who made the cars stands beside the guide")
+	for maker in scene.place.get("credits", []): check(scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
 	if scene.parked:
+		for maker in scene.hud.Fleet.thanks(scene.parked.folders()).split("\n"): check(maker == "" or scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
 		# The makers of parked cars are named without a car of one's own as well.
 		var ride = scene.ride
 		scene.ride = null
@@ -77,6 +79,21 @@ func run() -> void:
 		check(one != null and one.get_instance_shader_parameter("row") != row, "Nobody of data/people.json stands there, or nobody moves")
 	var thanked: Rect2 = scene.hud.credit.get_rect()
 	check(not thanked.intersects(scene.hud.hint.get_rect()) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(thanked), "The credits cover the hint, or leave the window: %s" % thanked)
+	# What is measured and drawn by view stands where the view says, and somebody can go on from there.
+	var before: Dictionary = scene.snapshot()
+	for view in JSON.parse_string(FileAccess.get_file_as_string("res://data/drive.json")).views:
+		check(scene.show_view(view) == (not view.has("car") or scene.ride != null), "Nobody can stand in %s" % view.id)
+		if view.has("at"): check(scene.camera.position.distance_to(scene.vector(view.at)) < 0.01, "%s is drawn from somewhere else" % view.id)
+	if scene.ride:
+		var c: Vector3 = scene.ride.car.position
+		var way: Vector3 = -scene.ride.car.global_basis.z
+		check(scene.show_view({"id": "wheel", "car": [c.x, c.z], "way": [way.x, way.z], "hour": 10.0}) and scene.state() == "car", "At the wheel")
+		await process_frame
+		check(scene.ride.car.position.distance_to(c) < 1.0 and (-scene.ride.car.global_basis.z).dot(way) > 0.99, "The car stands %s and not at %s" % [scene.ride.car.position, c])
+		check((scene.camera.global_position - scene.ride.car.position).dot(way) < -2.0, "Seen from behind")
+		scene.show_view({"id": "foot", "at": [c.x, 1.6, c.z], "look": [c.x, 1.6, c.z - 5.0], "hour": 10.0})
+		check(scene.state() == "foot", "And on foot again")
+	scene.restore(before)
 	press(scene, "guide")
 	press(scene, "dial")
 	press(scene, "radio")

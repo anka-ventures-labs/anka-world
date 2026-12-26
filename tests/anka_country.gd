@@ -73,7 +73,7 @@ func _init() -> void: run.call_deferred()
 
 func run() -> void:
 	var work: String = OS.get_cmdline_user_args()[0]
-	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/leaf", "planting/stem"]:
+	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/far_air", "planting/leaf", "planting/stem"]:
 		var look: Shader = load("res://addons/anka_world/%s.gdshader" % shader)
 		expect(look.get_shader_uniform_list().size() > 3, "Unreadable shader " + shader)
 	# To the shore from close by, to half a metre. And from the middle of a bay, without asking of a million places.
@@ -318,6 +318,8 @@ func coast(folder: String, plants: String) -> void:
 	for tile in scrub._tiles.values(): again += tile.rows.size() / Thicket.ROW
 	expect(scrub.counts().plants == again and again > 0 and again <= known.trees, "%d trees after the scrub" % scrub.counts().plants)
 	expect(scrub.afar().get_shader_parameter("span") == Vector2(60, 200), "The old distances still hold")
+	# Without this a distant tree in a town stands sharp in the haze.
+	expect(scrub.afar().shader.code.contains("ANKA_AIR_BEFORE") and not load("res://addons/anka_world/planting/far.gdshader").code.contains("ANKA_AIR_BEFORE"), "Only open country brings its own air")
 	# The land goes while plants are still being asked for, and then they do.
 	scrub.open(plants, {"far": 400.0})
 	scrub.take(growth, "scrub", growth.low)

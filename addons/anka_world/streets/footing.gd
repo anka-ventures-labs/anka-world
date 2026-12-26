@@ -23,6 +23,14 @@ var _rooms_in := {} # block -> those that reach into it
 var breaches := {}
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
 var bodies := {}
+## Posts, benches and the like stand in here once for all, for whoever walks and for cars: see furnish().
+# x, z, width, depth and turn of each, INF for a round one, and which of them stand in each square. A town has 45,000, and as dictionaries they took 50 MB.
+var _things := {}
+var _stood := PackedFloat32Array()
+var _awake := {}
+# `blocks` by square, as they were when they were last sorted.
+var _sorted := {}
+var _sorted_from := []
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
@@ -32,6 +40,9 @@ var _rows := {}
 var _levels := PackedByteArray()
 var _open := {}
 var _walls := PackedFloat32Array()
+## The outlines of all houses: x and z of both ends of each wall, and how high it goes. Do not change it.
+var outlines: PackedFloat32Array:
+	get: return _walls
 # How high above the sea a wall begins. Those of houses go all the way down.
 var _feet := PackedFloat32Array()
 var _near := {}
@@ -89,6 +100,89 @@ func add_walls(rows: Array) -> void:
 		_walls.append_array(PackedFloat32Array(row.slice(0, 5)))
 		_feet.append(row[5] if row.size() > 5 else -INF)
 	_sort_walls(first)
+
+
+## Whatever stands in a town by the thousand. `boxes` are rows of x, z, half along its x, half along its z, turn, and `rounds` of x, z, radius.
+## Only those within a few metres are ever looked at.
+func furnish(boxes: Array, rounds := []) -> void:
+	for row in boxes: _put(row[0], row[1], row[2] * 2.0, row[3] * 2.0, row[4])
+	# A square of the same area.
+	for row in rounds: _put(row[0], row[1], row[2] * 1.77, row[2] * 1.77, INF)
+	_awake.clear()
+
+
+func _put(at_x: float, at_z: float, wide: float, deep: float, turn: float) -> void:
+	var reach := Vector2(wide, deep).length() * 0.5
+	var i := _stood.size() / 5
+	_stood.append_array(PackedFloat32Array([at_x, at_z, wide, deep, turn]))
+	for x in range(floori((at_x - reach) / BLOCK), floori((at_x + reach) / BLOCK) + 1):
+		for z in range(floori((at_z - reach) / BLOCK), floori((at_z + reach) / BLOCK) + 1):
+			var key := Vector2i(x, z)
+			var there: PackedInt32Array = _things.get(key, PackedInt32Array())
+			there.append(i)
+			_things[key] = there
+
+
+# What stands in one square, as `passes` wants it. Only the squares round whoever asks are ever spelled out.
+func _there(key: Vector2i) -> Dictionary:
+	if not _things.has(key): return {}
+	if _awake.has(key): return _awake[key]
+	if _awake.size() > 200: _awake.clear()
+	var out := {}
+	for i in _things[key]:
+		var k: int = i * 5
+		var one := {"at": Vector3(_stood[k], 0, _stood[k + 1]), "size": Vector3(_stood[k + 2], 1, _stood[k + 3])}
+		if is_finite(_stood[k + 4]): one.rotation = _stood[k + 4]
+		out[out.size()] = one
+	_awake[key] = out
+	return out
+
+
+## Whether one of `blocks` or `bodies` is within `room` metres of that point: for those who ask often. Call sort_blocks() once a frame before.
+func taken(at: Vector3, room_: float) -> bool:
+	for b in _sorted.get(Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK)), []):
+		if holds(b, at, room_): return true
+	for b in bodies.values():
+		if holds(b, at, room_): return true
+	return false
+
+
+static func holds(b: Dictionary, at: Vector3, room_: float) -> bool:
+	var off: Vector3 = at - b.at
+	if absf(off.x) + absf(off.z) > (b.size.x + b.size.z) * 0.71 + room_ * 2.0: return false
+	off = off.rotated(Vector3.UP, -b.get("rotation", 0.0))
+	return absf(off.x) < b.size.x * 0.5 + room_ and absf(off.z) < b.size.z * 0.5 + room_
+
+
+## Notices whether anybody has come, gone or been given another place among `blocks`, and sorts them into squares only then.
+func sort_blocks() -> void:
+	var now := blocks.values()
+	if now.size() == _sorted_from.size():
+		var same := true
+		for i in now.size():
+			if is_same(now[i], _sorted_from[i]): continue
+			same = false
+			break
+		if same: return
+	_sorted_from = now
+	_sorted.clear()
+	for b in now:
+		var reach: float = Vector2(b.size.x, b.size.z).length() * 0.5 + 1.0
+		for x in range(floori((b.at.x - reach) / BLOCK), floori((b.at.x + reach) / BLOCK) + 1):
+			for z in range(floori((b.at.z - reach) / BLOCK), floori((b.at.z + reach) / BLOCK) + 1):
+				var key := Vector2i(x, z)
+				if not _sorted.has(key): _sorted[key] = []
+				_sorted[key].append(b)
+
+
+## The things in the way of a body between two points.
+func _stands(from: Vector3, to: Vector3, radius: float, without := []) -> bool:
+	if _things.is_empty(): return false
+	for x in range(floori((minf(from.x, to.x) - radius) / BLOCK), floori((maxf(from.x, to.x) + radius) / BLOCK) + 1):
+		for z in range(floori((minf(from.z, to.z) - radius) / BLOCK), floori((maxf(from.z, to.z) + radius) / BLOCK) + 1):
+			var there := _there(Vector2i(x, z))
+			if there and not passes(there, from, to, radius, without): return true
+	return false
 
 
 # What still stands of a wall that broke, or all of it.
@@ -346,12 +440,12 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 
 
 func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
-	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(_beside(from), from, to, radius, without)
+	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(_beside(from), from, to, radius, without) and not _stands(from, to, radius)
 
 
 ## Whether somebody has room to stand there, among walls, blocks and cars.
 func room(at: Vector3, radius := 0.184) -> bool:
-	return not is_nan(floor_height_at(at)) and hit(at, at, radius) < 0 and passes(blocks, at, at, radius) and passes(_beside(at), at, at, radius)
+	return not is_nan(floor_height_at(at)) and hit(at, at, radius) < 0 and passes(blocks, at, at, radius) and passes(_beside(at), at, at, radius) and not _stands(at, at, radius)
 
 
 # The cars that are not on another level.
@@ -365,7 +459,7 @@ func _beside(p: Vector3) -> Dictionary:
 	return out
 
 
-## Where a step ends that goes along the wall in its way.
+## Where a step ends that goes along the wall or the bench in its way.
 func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
 	var i := hit(from, from + change, radius)
 	if i < 0:
@@ -375,7 +469,7 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 		for axis in [one.room.at.basis.x, one.room.at.basis.z] if one else []:
 			var by: Vector3 = axis * axis.dot(Vector3(change.x, 0, change.z))
 			if by.length() > best.distance_to(from) and opens(from, from + by, radius, step): best = from + by
-		return best
+		return best if best != from else _past_things(from, change, radius, step)
 	var w := wall(i)
 	var along: Vector2 = (w[1] - w[0]).normalized()
 	var way := along * along.dot(Vector2(change.x, change.z))
@@ -383,7 +477,19 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 	return to if opens(from, to, radius, step) else from
 
 
-## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map and `blocks`.
+func _past_things(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
+	var best := from
+	if _things.is_empty(): return best
+	for b in _there(Vector2i(floori((from.x + change.x) / BLOCK), floori((from.z + change.z) / BLOCK))).values():
+		if not b.has("rotation") or not crosses(b, from, from + change, radius): continue
+		for axis in [Vector3.RIGHT, Vector3.BACK]:
+			var along: Vector3 = axis.rotated(Vector3.UP, b.rotation)
+			var to := from + along * change.dot(along)
+			if to.distance_to(from) > best.distance_to(from) + 1e-6 and opens(from, to, radius, step): best = to
+	return best
+
+
+## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map, `blocks` and furniture.
 func body_clear(pose: Transform3D, half: Vector2) -> bool:
 	var back := pose.affine_inverse()
 	# Whoever drives in the plane does not say how high.
@@ -407,7 +513,12 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 					var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
 					var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
 					if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
-	for b in blocks.values():
+	var solid := blocks.values()
+	if _things:
+		for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
+			for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
+				solid.append_array(_there(Vector2i(i, j)).values())
+	for b in solid:
 		var size_: Vector3 = b.size
 		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue
 		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), b.at), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false
@@ -430,8 +541,9 @@ static func _crosses(a: Vector2, b: Vector2, half: Vector2) -> bool:
 	return low <= high
 
 
-## The same pose on the ground, tilted as its four wheels stand.
+## The same pose on the ground, tilted as its four wheels stand, and only by that: a pose that follows the slope already is laid level first.
 func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
+	pose = Transform3D(Basis.looking_at(Vector3(-pose.basis.z.x, 0, -pose.basis.z.z)), pose.origin)
 	var y := PackedFloat32Array()
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 		var p := pose * (corner * Vector3(width, 0, axles) * 0.5)
@@ -439,5 +551,5 @@ func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
 		var h := floor_height_at(p)
 		y.append(base(p.x, p.z) if is_nan(h) else h)
 	var ahead := -pose.basis.z * axles + Vector3.UP * (y[0] + y[1] - y[2] - y[3]) * 0.5
-	var right := pose.basis.x * width + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
+	var right := pose.basis.x * maxf(width, 0.01) + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
 	return Transform3D(Basis.looking_at(ahead, right.cross(ahead)), Vector3(pose.origin.x, (y[0] + y[1] + y[2] + y[3]) * 0.25, pose.origin.z))

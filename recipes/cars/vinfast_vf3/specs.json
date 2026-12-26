@@ -1,0 +1,77 @@
+{
+ "about": "Published figures, each with where it stands. VinFast's own table was not reached: these are from the press. Metres, kilograms, kilowatts, km/h.",
+ "length": {
+  "value": 3.19,
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "the model has 3.211"
+ },
+ "width": {
+  "value": 1.679,
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "without the mirrors. Set in the model"
+ },
+ "width_with_mirrors": {
+  "value": null,
+  "from": null,
+  "about": "nobody publishes it. The model has 1.784, from photographs"
+ },
+ "height": {
+  "value": 1.622,
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "the model has 1.62, and 1.661 with its aerial, which stands higher than the published height"
+ },
+ "wheelbase": {
+  "value": 2.075,
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's wheels stand 1.47 and 1.454 apart, middle to middle, from photographs"
+ },
+ "clearance": {
+  "value": 0.191,
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "the model has 0.23 under its floor and 0.195 under the flaps before its front wheels",
+  "other": {
+   "value": 0.175,
+   "from": "Bonbanh, https://bonbanh.com/thong-so-ky-thuat-xe-vinfast-vf3, read through a search extract"
+  }
+ },
+ "tyre": {
+  "value": "175/75 R16",
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "set in the model"
+ },
+ "wheel": {
+  "value": "16 inches",
+  "from": "VnExpress, https://vnexpress.net/vf-3-xe-dien-re-nhat-cua-vinfast-co-gi-4744294.html, read through a search extract",
+  "about": "set in the model"
+ },
+ "mass": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "power": {
+  "value": 32,
+  "from": "press, given as 43 horsepower, read through a search extract",
+  "about": "for the version sold first. 44 horsepower elsewhere"
+ },
+ "torque": {
+  "value": 110,
+  "from": "the same",
+  "about": "newton metres"
+ },
+ "drive": {
+  "value": "rear",
+  "from": "the same",
+  "about": null
+ },
+ "top_speed": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ }
+}

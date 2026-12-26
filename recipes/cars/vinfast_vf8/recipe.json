@@ -1,0 +1,48 @@
+{
+ "about": "Measured, not adopted: tools/vehicles/adopt.py does not read this file. export.py writes it for tests/assets.gd",
+ "source": {
+  "title": "VinFast VF 8 Plus, first generation",
+  "author": "the makers of Atum World",
+  "page": "recipes/cars/vinfast_vf8",
+  "licence": "measured from photographs, see CREDITS.md"
+ },
+ "credit": "\"VinFast VF 8 Plus, first generation\" by the makers of Atum World, recipes/cars/vinfast_vf8, measured from photographs, see CREDITS.md",
+ "size": [
+  4.75,
+  1.934,
+  1.667
+ ],
+ "paints": {
+  "Brahminy White": {
+   "pigment": "#e4e6e6",
+   "metal": 0.0,
+   "flake": 0.15
+  },
+  "Deep Ocean": {
+   "pigment": "#10342b",
+   "metal": 0.35,
+   "flake": 0.6
+  },
+  "Neptune Grey": {
+   "pigment": "#4d555d",
+   "metal": 0.4,
+   "flake": 0.5
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0d",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "Crimson Red": {
+   "pigment": "#8c0b10",
+   "metal": 0.25,
+   "flake": 0.5
+  },
+  "VinFast Blue": {
+   "pigment": "#143c86",
+   "metal": 0.35,
+   "flake": 0.5
+  }
+ },
+ "share": 1.0
+}

@@ -1,0 +1,449 @@
+{
+ "version": 1,
+ "id": "honda_wave_alpha",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles, standing upright",
+ "size": [
+  1.913,
+  0.689,
+  1.076
+ ],
+ "ends": [
+  0.892,
+  1.016
+ ],
+ "parts": {
+  "bar": {
+   "role": "fork",
+   "pivot": [
+    0.0,
+    0.8629,
+    -0.2906
+   ],
+   "axis": [
+    0.0,
+    0.9095,
+    0.4158
+   ],
+   "lock": 0.72
+  },
+  "fork": {
+   "role": "fork",
+   "pivot": [
+    0.0,
+    0.8629,
+    -0.2906
+   ],
+   "axis": [
+    0.0,
+    0.9095,
+    0.4158
+   ],
+   "lock": 0.72,
+   "planted": true
+  },
+  "wheel-f": {
+   "role": "wheel",
+   "pivot": [
+    0.0,
+    0.279,
+    -0.612
+   ],
+   "radius": 0.279,
+   "on": "fork"
+  },
+  "wheel-r": {
+   "role": "wheel",
+   "pivot": [
+    0.0,
+    0.288,
+    0.612
+   ],
+   "radius": 0.288
+  },
+  "arm": {
+   "role": "arm",
+   "pivot": [
+    0.0,
+    0.3133,
+    0.205
+   ]
+  },
+  "stand": {
+   "role": "stand",
+   "pivot": [
+    -0.125,
+    0.156,
+    0.09
+   ],
+   "axis": [
+    0.718,
+    -0.6924,
+    0.0705
+   ],
+   "angle": 2.0193,
+   "lean": 0.17,
+   "foot": [
+    -0.23,
+    0.0395,
+    0.015
+   ]
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c3151d",
+   "metal": 0.1,
+   "flake": 0.2,
+   "rough": 0.3
+  },
+  "mat": {
+   "kind": "trim",
+   "pigment": "#26272a",
+   "rough": 0.5,
+   "metal": 0.0,
+   "stipple": 0.4
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#141416",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.5
+  },
+  "frame": {
+   "kind": "trim",
+   "pigment": "#17181a",
+   "rough": 0.36,
+   "metal": 0.1
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "groove": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.8,
+   "metal": 0.0
+  },
+  "seat": {
+   "kind": "trim",
+   "pigment": "#1e1f21",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.8
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232324",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#d3d5d8",
+   "rough": 0.18,
+   "metal": 1.0
+  },
+  "spoke": {
+   "kind": "trim",
+   "pigment": "#c3c6c9",
+   "rough": 0.28,
+   "metal": 1.0
+  },
+  "hub": {
+   "kind": "trim",
+   "pigment": "#b9bbbd",
+   "rough": 0.4,
+   "metal": 0.85
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#a3a5a8",
+   "rough": 0.34,
+   "metal": 1.0
+  },
+  "alloy": {
+   "kind": "trim",
+   "pigment": "#c4c5c6",
+   "rough": 0.38,
+   "metal": 0.7
+  },
+  "head": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.46,
+   "metal": 0.7
+  },
+  "engine": {
+   "kind": "trim",
+   "pigment": "#35373a",
+   "rough": 0.46,
+   "metal": 0.5
+  },
+  "pipe": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.52,
+   "metal": 0.3
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#e2e3e4",
+   "rough": 0.12,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "screen": {
+   "kind": "glass",
+   "passes": 0.8,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "blue": {
+   "kind": "trim",
+   "pigment": "#1c55c8",
+   "rough": 0.4,
+   "metal": 0.0
+  },
+  "mark": {
+   "kind": "trim",
+   "pigment": "#d9dadc",
+   "rough": 0.4,
+   "metal": 0.2
+  },
+  "needle": {
+   "kind": "trim",
+   "pigment": "#f0561c",
+   "rough": 0.4,
+   "metal": 0.0
+  },
+  "decal": {
+   "kind": "trim",
+   "pigment": "#c6d2de",
+   "rough": 0.3,
+   "metal": 0.3
+  },
+  "ink": {
+   "kind": "trim",
+   "pigment": "#0f1013",
+   "rough": 0.34,
+   "metal": 0.0
+  },
+  "amber": {
+   "kind": "trim",
+   "pigment": "#5a5d62",
+   "rough": 0.34,
+   "metal": 0.3
+  },
+  "label": {
+   "kind": "trim",
+   "pigment": "#b4b5b6",
+   "rough": 0.45,
+   "metal": 0.3
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#7a0806",
+   "rough": 0.15,
+   "metal": 0.0
+  },
+  "cover": {
+   "kind": "trim",
+   "pigment": "#5a0a0c",
+   "rough": 0.08,
+   "metal": 0.0
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#c9cdd0",
+   "glow": "#fff0d8",
+   "rough": 0.12
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#e0201a",
+   "glow": "#ff1c10",
+   "rough": 0.2,
+   "metal": 0.85
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#e0201a",
+   "glow": "#ff1c10",
+   "rough": 0.16,
+   "metal": 0.85
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#dcd8d0",
+   "rough": 0.16,
+   "metal": 0.9
+  }
+ },
+ "rider": {
+  "hip": [
+   0,
+   0.858,
+   0.23
+  ],
+  "hands": [
+   0.349,
+   1.012,
+   -0.161
+  ],
+  "grips": [
+   0.2986,
+   0.9913,
+   -0.1673
+  ],
+  "bar": [
+   0.9129,
+   -0.095,
+   0.397
+  ],
+  "grip": [
+   -0.035,
+   -0.1
+  ],
+  "feet": [
+   0.235,
+   0.392,
+   0.09
+  ],
+  "knees": 0.14,
+  "lean": 10
+ },
+ "pillion": {
+  "hip": [
+   0,
+   0.886,
+   0.54
+  ],
+  "hands": [
+   0.17,
+   0.95,
+   0.38
+  ],
+  "feet": [
+   0.225,
+   0.52,
+   0.44
+  ],
+  "knees": 0.5,
+  "lean": 4
+ },
+ "plates": [
+  {
+   "center": [
+    0.0,
+    0.586,
+    0.8944
+   ],
+   "size": [
+    0.19,
+    0.14
+   ],
+   "tilt": -0.5614
+  }
+ ],
+ "lights": {
+  "beam": {
+   "at": [
+    0,
+    0.985,
+    -0.4
+   ],
+   "reach": 24.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.15,
+    0.965,
+    -0.33
+   ],
+   "rear": [
+    0.11,
+    0.735,
+    0.745
+   ]
+  },
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": true
+ },
+ "paints": {
+  "Đen nhám": {
+   "pigment": "#2b2c2f",
+   "metal": 0.25,
+   "flake": 0.1,
+   "rough": 0.55,
+   "also": {
+    "amber": "#a5661c"
+   }
+  },
+  "Trắng": {
+   "pigment": "#e6e8ea",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.3,
+   "also": {
+    "amber": "#4a86a8"
+   }
+  },
+  "Xanh": {
+   "pigment": "#1c3670",
+   "metal": 0.35,
+   "flake": 0.4,
+   "rough": 0.3,
+   "also": {
+    "amber": "#7fb0c8"
+   }
+  },
+  "Đỏ": {
+   "pigment": "#c3151d",
+   "metal": 0.1,
+   "flake": 0.2,
+   "rough": 0.3,
+   "also": {
+    "amber": "#5a5d62"
+   }
+  }
+ },
+ "share": 1.0
+}

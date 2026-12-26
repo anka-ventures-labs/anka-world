@@ -11,6 +11,8 @@ uniform float rough : hint_range(0, 1) = .45;
 // The back of a panel is dark lining. For a car that nobody sits in and whose cabin is not drawn.
 uniform bool lined;
 uniform float wet : hint_range(0, 1);
+// How dark: as a gap of so many times 15 mm would be, half of it to each side. 0 draws nothing from afar but the dark lip.
+uniform float gap = .35;
 varying vec3 at;
 
 void vertex() {
@@ -22,6 +24,13 @@ void fragment() {
 	if (torn(at)) discard;
 	// What share of the sky a point sees: the car's own gaps and hollows are dark.
 	float open = clamp(COLOR.r, 0., 1.);
+	// A shut line is thinner than a pixel from a few metres on, and would fall apart into dashes. COLOR.a rises from 0 at a gap to 1 some 15 mm beside it
+	// (tools/vehicles/seams.py), so how fast it changes tells how wide a pixel is there. The paint next to the gap darkens over most of a pixel, less the wider that is:
+	// nothing to be seen near by, a thin line from afar that does not break. Its rounded lip, two millimetres that shine, goes dark once a pixel is wider than that.
+	float beside = max(COLOR.a, 0.);
+	float pixel = max(fwidth(COLOR.a), 1e-5);
+	open *= 1. - (1. - smoothstep(.5, 1.2, beside / pixel)) * min(gap / pixel, 1.);
+	open *= 1. - (1. - smoothstep(.17, .3, beside)) * smoothstep(.2, .5, pixel) * min(.6 / pixel, 1.);
 	// Flakes are about 0.4 mm here, finer than any pixel past arm's length,
 	// where they stop being points and become the coat's own sheen.
 	vec2 st = (at.xy + at.z * vec2(.47, .82)) * 2400.;

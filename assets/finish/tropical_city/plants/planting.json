@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "far": {
+  "cell": 256,
+  "across": 2,
+  "down": 5
+ },
+ "plants": {
+  "avenue": {
+   "variants": [
+    {
+     "mesh": "avenue_0.glb.bin",
+     "far": 0,
+     "side": 10.4,
+     "height": 9.6,
+     "reach": 5.0,
+     "triangles": [
+      9900,
+      1106
+     ]
+    },
+    {
+     "mesh": "avenue_1.glb.bin",
+     "far": 1,
+     "side": 10.4,
+     "height": 9.6,
+     "reach": 5.0,
+     "triangles": [
+      9872,
+      1100
+     ]
+    }
+   ],
+   "leaf": "avenue.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.4,
+    0.37,
+    0.32
+   ],
+   "form": "tree"
+  },
+  "street": {
+   "variants": [
+    {
+     "mesh": "street_0.glb.bin",
+     "far": 2,
+     "side": 8.84,
+     "height": 8.5,
+     "reach": 3.0,
+     "triangles": [
+      6588,
+      736
+     ]
+    },
+    {
+     "mesh": "street_1.glb.bin",
+     "far": 3,
+     "side": 8.84,
+     "height": 8.5,
+     "reach": 3.0,
+     "triangles": [
+      6620,
+      740
+     ]
+    }
+   ],
+   "leaf": "street.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.4,
+    0.37,
+    0.32
+   ],
+   "form": "tree"
+  },
+  "tiered": {
+   "variants": [
+    {
+     "mesh": "tiered_0.glb.bin",
+     "far": 4,
+     "side": 7.8,
+     "height": 7.5,
+     "reach": 2.6,
+     "triangles": [
+      13748,
+      1378
+     ]
+    },
+    {
+     "mesh": "tiered_1.glb.bin",
+     "far": 5,
+     "side": 7.8,
+     "height": 7.5,
+     "reach": 2.6,
+     "triangles": [
+      13752,
+      1378
+     ]
+    },
+    {
+     "mesh": "tiered_2.glb.bin",
+     "far": 6,
+     "side": 7.8,
+     "height": 7.5,
+     "reach": 2.6,
+     "triangles": [
+      13712,
+      1374
+     ]
+    }
+   ],
+   "leaf": "tiered.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.45,
+    0.42,
+    0.37
+   ],
+   "form": "tree"
+  },
+  "shrub": {
+   "variants": [
+    {
+     "mesh": "shrub_0.glb.bin",
+     "far": 7,
+     "side": 1.29,
+     "height": 1.15,
+     "reach": 0.62,
+     "triangles": [
+      1680,
+      140
+     ]
+    },
+    {
+     "mesh": "shrub_1.glb.bin",
+     "far": 8,
+     "side": 1.29,
+     "height": 1.15,
+     "reach": 0.62,
+     "triangles": [
+      1680,
+      140
+     ]
+    }
+   ],
+   "leaf": "shrub.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.42,
+    0.38,
+    0.32
+   ],
+   "form": "bush"
+  }
+ }
+}

@@ -1,0 +1,1261 @@
+{
+ "credit": "Microsoft Rocketbox avatars and motion, MIT License, copyright (c) 2020 Microsoft. Hair darkened, bones and triangles reduced, seated poses and helmet made here",
+ "folder": "rocketbox",
+ "clips": {
+  "walk": {
+   "seconds": 1.2,
+   "frames": 24
+  },
+  "idle": {
+   "seconds": 12,
+   "frames": 30
+  }
+ },
+ "poses": {
+  "ride": {
+   "hip": [
+    0,
+    0.9,
+    0.17
+   ],
+   "hands": [
+    0.29,
+    1.0,
+    -0.3
+   ],
+   "grip": [
+    -0.03,
+    -0.1
+   ],
+   "feet": [
+    0.13,
+    0.36,
+    -0.12
+   ],
+   "knees": 0.12,
+   "lean": 9
+  },
+  "pillion": {
+   "hip": [
+    0,
+    0.95,
+    0.62
+   ],
+   "hands": [
+    0.17,
+    0.99,
+    0.42
+   ],
+   "feet": [
+    0.21,
+    0.42,
+    0.3
+   ],
+   "knees": 0.6,
+   "lean": 5
+  },
+  "sit": {
+   "hip": [
+    0,
+    0.52,
+    0
+   ],
+   "hands": [
+    0.13,
+    0.62,
+    -0.33
+   ],
+   "feet": [
+    0.12,
+    0.1,
+    -0.42
+   ],
+   "lean": 4
+  },
+  "low": {
+   "hip": [
+    0,
+    0.34,
+    0
+   ],
+   "hands": [
+    0.16,
+    0.52,
+    -0.28
+   ],
+   "feet": [
+    0.15,
+    0.1,
+    -0.34
+   ],
+   "knees": 0.42,
+   "lean": 14
+  },
+  "low_eat": {
+   "hip": [
+    0,
+    0.34,
+    0
+   ],
+   "hands": [
+    0.16,
+    0.52,
+    -0.28
+   ],
+   "feet": [
+    0.15,
+    0.1,
+    -0.34
+   ],
+   "knees": 0.42,
+   "lean": 18,
+   "left": [
+    -0.12,
+    0.6,
+    -0.3
+   ],
+   "seconds": 4.6,
+   "frames": 14,
+   "keys": [
+    [
+     0,
+     {
+      "right": [
+       0.12,
+       0.62,
+       -0.32
+      ],
+      "nod": 18
+     }
+    ],
+    [
+     0.3,
+     {
+      "right": [
+       0.06,
+       0.85,
+       -0.3
+      ],
+      "nod": 8
+     }
+    ],
+    [
+     0.42,
+     {
+      "right": [
+       0.06,
+       0.85,
+       -0.3
+      ],
+      "nod": 8
+     }
+    ],
+    [
+     0.75,
+     {
+      "right": [
+       0.12,
+       0.62,
+       -0.32
+      ],
+      "nod": 18
+     }
+    ]
+   ]
+  },
+  "low_talk": {
+   "hip": [
+    0,
+    0.34,
+    0
+   ],
+   "hands": [
+    0.16,
+    0.52,
+    -0.28
+   ],
+   "feet": [
+    0.15,
+    0.1,
+    -0.34
+   ],
+   "knees": 0.42,
+   "lean": 14,
+   "left": [
+    -0.2,
+    0.5,
+    -0.24
+   ],
+   "seconds": 5.2,
+   "frames": 12,
+   "keys": [
+    [
+     0,
+     {
+      "right": [
+       0.2,
+       0.52,
+       -0.26
+      ],
+      "look": 16
+     }
+    ],
+    [
+     0.25,
+     {
+      "right": [
+       0.27,
+       0.78,
+       -0.34
+      ],
+      "look": 26
+     }
+    ],
+    [
+     0.45,
+     {
+      "right": [
+       0.22,
+       0.7,
+       -0.38
+      ],
+      "look": 20
+     }
+    ],
+    [
+     0.7,
+     {
+      "right": [
+       0.2,
+       0.52,
+       -0.26
+      ],
+      "look": -10
+     }
+    ]
+   ]
+  },
+  "sit_eat": {
+   "hip": [
+    0,
+    0.52,
+    0
+   ],
+   "hands": [
+    0.13,
+    0.62,
+    -0.33
+   ],
+   "feet": [
+    0.12,
+    0.1,
+    -0.42
+   ],
+   "lean": 10,
+   "left": [
+    -0.14,
+    0.76,
+    -0.34
+   ],
+   "seconds": 4.9,
+   "frames": 14,
+   "keys": [
+    [
+     0,
+     {
+      "right": [
+       0.13,
+       0.77,
+       -0.36
+      ],
+      "nod": 16
+     }
+    ],
+    [
+     0.3,
+     {
+      "right": [
+       0.06,
+       1.01,
+       -0.27
+      ],
+      "nod": 6
+     }
+    ],
+    [
+     0.42,
+     {
+      "right": [
+       0.06,
+       1.01,
+       -0.27
+      ],
+      "nod": 6
+     }
+    ],
+    [
+     0.75,
+     {
+      "right": [
+       0.13,
+       0.77,
+       -0.36
+      ],
+      "nod": 16
+     }
+    ]
+   ]
+  },
+  "talk": {
+   "hip": [
+    0,
+    0.93,
+    0
+   ],
+   "hands": [
+    0.24,
+    0.86,
+    -0.06
+   ],
+   "feet": [
+    0.11,
+    0.1,
+    0.02
+   ],
+   "knees": 0.12,
+   "lean": 1,
+   "left": [
+    -0.22,
+    0.86,
+    -0.04
+   ],
+   "seconds": 5.6,
+   "frames": 14,
+   "keys": [
+    [
+     0,
+     {
+      "right": [
+       0.24,
+       0.88,
+       -0.06
+      ],
+      "look": -6
+     }
+    ],
+    [
+     0.22,
+     {
+      "right": [
+       0.27,
+       1.13,
+       -0.3
+      ],
+      "look": 8
+     }
+    ],
+    [
+     0.4,
+     {
+      "right": [
+       0.2,
+       1.08,
+       -0.34
+      ],
+      "look": 4
+     }
+    ],
+    [
+     0.65,
+     {
+      "right": [
+       0.24,
+       0.88,
+       -0.06
+      ],
+      "look": 12
+     }
+    ]
+   ]
+  },
+  "serve": {
+   "hip": [
+    0,
+    0.93,
+    0
+   ],
+   "hands": [
+    0.24,
+    0.86,
+    -0.06
+   ],
+   "feet": [
+    0.11,
+    0.1,
+    0.02
+   ],
+   "knees": 0.12,
+   "lean": 10,
+   "seconds": 4.2,
+   "frames": 12,
+   "keys": [
+    [
+     0,
+     {
+      "right": [
+       0.2,
+       0.98,
+       -0.38
+      ],
+      "left": [
+       -0.2,
+       0.98,
+       -0.34
+      ],
+      "nod": 22
+     }
+    ],
+    [
+     0.35,
+     {
+      "right": [
+       0.05,
+       1.0,
+       -0.42
+      ],
+      "left": [
+       -0.12,
+       1.0,
+       -0.36
+      ],
+      "nod": 24
+     }
+    ],
+    [
+     0.7,
+     {
+      "right": [
+       0.28,
+       1.0,
+       -0.36
+      ],
+      "left": [
+       -0.2,
+       0.98,
+       -0.34
+      ],
+      "nod": 10
+     }
+    ]
+   ]
+  }
+ },
+ "people": [
+  {
+   "id": "walker_1",
+   "model": "f08.glb",
+   "clips": {
+    "walk": "clip_f_walk.bin",
+    "idle": "clip_f_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 MBottomLip",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 MUpperLip",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.4565
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 15.5333
+   },
+   "maps": {
+    "body": "f08_body_color.webp",
+    "head": "f08_head_color.webp",
+    "opacity": "f08_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_2",
+   "model": "f05.glb",
+   "clips": {
+    "walk": "clip_f_walk.bin",
+    "idle": "clip_f_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 MBottomLip",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 MUpperLip",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.4565
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 15.5333
+   },
+   "maps": {
+    "body": "f05_body_color.webp",
+    "head": "f05_head_color.webp",
+    "opacity": "f05_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_3",
+   "model": "f12.glb",
+   "clips": {
+    "walk": "clip_f_walk.bin",
+    "idle": "clip_f_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 MBottomLip",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 MUpperLip",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.4565
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 15.5333
+   },
+   "maps": {
+    "body": "f12_body_color.webp",
+    "head": "f12_head_color.webp",
+    "opacity": "f12_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_4",
+   "model": "f02.glb",
+   "clips": {
+    "walk": "clip_f_walk.bin",
+    "idle": "clip_f_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 MBottomLip",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 MUpperLip",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.4565
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 15.5333
+   },
+   "maps": {
+    "body": "f02_body_color.webp",
+    "head": "f02_head_color.webp",
+    "opacity": "f02_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_5",
+   "model": "m07.glb",
+   "clips": {
+    "walk": "clip_m_walk.bin",
+    "idle": "clip_m_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.214
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 11.6667
+   },
+   "maps": {
+    "body": "m07_body_color.webp",
+    "head": "m07_head_color.webp",
+    "opacity": "m07_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_6",
+   "model": "m07.glb",
+   "clips": {
+    "walk": "clip_m_walk.bin",
+    "idle": "clip_m_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.214
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 11.6667
+   },
+   "maps": {
+    "body": "pm_body_color.webp",
+    "head": "pm_head_color.webp",
+    "opacity": "pm_opacity_color.webp"
+   },
+   "dark_hair": true
+  },
+  {
+   "id": "walker_7",
+   "model": "m01.glb",
+   "clips": {
+    "walk": "clip_m_walk.bin",
+    "idle": "clip_m_idle.bin"
+   },
+   "bones": {
+    "walk": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 L Toe0",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot",
+     "Bip01 R Toe0"
+    ],
+    "idle": [
+     "Bip01",
+     "Bip01 Footsteps",
+     "Bip01 Pelvis",
+     "Bip01 Spine",
+     "Bip01 Spine1",
+     "Bip01 Spine2",
+     "Bip01 Neck",
+     "Bip01 Head",
+     "Bip01 REye",
+     "Bip01 LEye",
+     "Bip01 MJaw",
+     "Bip01 LMouthBottom",
+     "Bip01 RMouthBottom",
+     "Bip01 RUpperlip",
+     "Bip01 LUpperlip",
+     "Bip01 L Clavicle",
+     "Bip01 L UpperArm",
+     "Bip01 L Forearm",
+     "Bip01 L Hand",
+     "Bip01 L Finger0",
+     "Bip01 L Finger01",
+     "Bip01 L Finger02",
+     "Bip01 L Finger1",
+     "Bip01 L Finger11",
+     "Bip01 L Finger12",
+     "Bip01 L Finger2",
+     "Bip01 L Finger21",
+     "Bip01 L Finger22",
+     "Bip01 L Finger3",
+     "Bip01 L Finger31",
+     "Bip01 L Finger32",
+     "Bip01 L Finger4",
+     "Bip01 L Finger41",
+     "Bip01 L Finger42",
+     "Bip01 R Clavicle",
+     "Bip01 R UpperArm",
+     "Bip01 R Forearm",
+     "Bip01 R Hand",
+     "Bip01 R Finger0",
+     "Bip01 R Finger01",
+     "Bip01 R Finger02",
+     "Bip01 R Finger1",
+     "Bip01 R Finger11",
+     "Bip01 R Finger12",
+     "Bip01 R Finger2",
+     "Bip01 R Finger21",
+     "Bip01 R Finger22",
+     "Bip01 R Finger3",
+     "Bip01 R Finger31",
+     "Bip01 R Finger32",
+     "Bip01 R Finger4",
+     "Bip01 R Finger41",
+     "Bip01 R Finger42",
+     "Bip01 L Thigh",
+     "Bip01 L Calf",
+     "Bip01 L Foot",
+     "Bip01 R Thigh",
+     "Bip01 R Calf",
+     "Bip01 R Foot"
+    ]
+   },
+   "travel": {
+    "walk": 1.214
+   },
+   "seconds": {
+    "walk": 1.2,
+    "idle": 11.6667
+   },
+   "maps": {
+    "body": "m01_body_color.webp",
+    "head": "m01_head_color.webp",
+    "opacity": "m01_opacity_color.webp"
+   },
+   "dark_hair": true
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "about": "The colours that Vietnamese papers list for the Vios of 2021: white, pearl white, silver, black, red and beige. Pigments by eye beside the photographs; a photograph has no neutral reference for them. How common each is in Hanoi is not counted.",
+ "paints": {
+  "White": {
+   "pigment": "#e2e3e2",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "Silver": {
+   "pigment": "#a6a8aa",
+   "metal": 0.65,
+   "flake": 0.5
+  },
+  "Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25
+  },
+  "Red": {
+   "pigment": "#8c0e17",
+   "metal": 0.4,
+   "flake": 0.45
+  },
+  "Beige": {
+   "pigment": "#94866f",
+   "metal": 0.6,
+   "flake": 0.5
+  }
+ },
+ "share": 3.0
+}

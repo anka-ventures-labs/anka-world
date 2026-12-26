@@ -1,0 +1,66 @@
+{
+ "id": "vinfast_vf3",
+ "name": "VinFast VF 3, 2024 on",
+ "source": {
+  "title": "VinFast VF 3, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf3"
+ },
+ "credit": "VinFast VF 3, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf3. Not made or endorsed by VinFast",
+ "size": [
+  3.19,
+  1.679,
+  1.622
+ ],
+ "wheelbase": 2.075,
+ "paints": {
+  "Summer Yellow": {
+   "pigment": "#e5b30e",
+   "metal": 0.0,
+   "flake": 0.1
+  },
+  "Rose Pink": {
+   "pigment": "#e3a7a3",
+   "metal": 0.0,
+   "flake": 0.15
+  },
+  "Sky Blue": {
+   "pigment": "#16a9cf",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "Infinity Blanc": {
+   "pigment": "#e9eaea",
+   "metal": 0.0,
+   "flake": 0.1,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Zenith Grey": {
+   "pigment": "#9a9cab",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#ab1023",
+   "metal": 0.15,
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Urban Mint": {
+   "pigment": "#72806a",
+   "metal": 0.3,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 4.0
+}

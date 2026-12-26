@@ -34,7 +34,8 @@ with tempfile.TemporaryDirectory() as work:
     # The working tree as a commit of its own, so that the test sees what is about to be committed.
     names = run("git", "-C", HERE, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     for name in filter(None, names):
-        if (HERE / name).is_file():
+        # Large bodies and pictures say nothing here, and each step of a pin reads every file again.
+        if (HERE / name).is_file() and not name.endswith(".import") and not (name.startswith(("assets/cars/", "assets/people/", "assets/bikes/", "assets/finish/", "assets/sounds/")) and (HERE / name).stat().st_size > 200_000):
             (engine / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(HERE / name, engine / name)
 
@@ -46,6 +47,10 @@ with tempfile.TemporaryDirectory() as work:
         return head
     run("git", "init", "-q", engine)
     git(engine, "remote", "add", "origin", "git@github.com:anka-ventures-labs/atum-world.git")
+    # Two invented cars: a taxi that builds on the plain one, and one that builds on a car nobody has.
+    for name, sheet in (("plain", {"id": "plain"}), ("taxi", {"id": "taxi", "base": "plain"}), ("lost", {"id": "lost", "base": "nowhere"}), ("sly", {"id": "sly", "base": "../../tools"})):
+        (engine / "assets/try" / name).mkdir(parents=True)
+        (engine / "assets/try" / name / "sheet.json").write_text(json.dumps(sheet))
     first = commit("main")
 
     place = work / "place"
@@ -57,7 +62,14 @@ with tempfile.TemporaryDirectory() as work:
     assert (place / "game/main.gd").read_text() == whole
     main.write_text(whole)
     run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
-    assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
+    # What dresses a town comes along, and who walks in it.
+    assert (place / "game/assets/finish/common/streaks.bin").exists() and (place / "game/assets/people/walkers_summer/crowd.json").exists()
+    assert json.loads((place / "game/data/place.json").read_text())["finish"]["pack"] == "by latitude"
+    project = (place / "game/project.godot").read_text()
+    assert 'config/name="Đồi Gió 2"' in project
+    # Half a gigabyte on the card goes to probes that nobody has, unless a place says how many it needs.
+    assert "reflection_atlas/reflection_count=2" in project
+    assert "worker_pool/max_threads=16" in project.split("[threading]")[1].split("\n[")[0]
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
     left = [p for p in place.rglob("*") if p.is_file() and "atum" not in p.parts and b"__NAME__" in p.read_bytes()]
     assert not left, left
@@ -97,7 +109,10 @@ with tempfile.TemporaryDirectory() as work:
 
     # Assets come one at a time, stay with the pin and leave without a trace.
     pin = ("engine.py", "add", engine)
-    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks")
+    run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks", "assets/stones/boulders")
+    assert (place / "game/assets/stones/boulders").is_dir()
+    run(sys.executable, place / "engine.py", "drop", "assets/stones/boulders")
     decks = place / "game/assets/skies/decks"
     assert (decks / "CREDITS.md").exists() and (decks / "low.webp").read_bytes() == (engine / "assets/skies/decks/low.webp").read_bytes()
     (decks / "low.webp.import").write_text("Godot writes this")
@@ -111,6 +126,27 @@ with tempfile.TemporaryDirectory() as work:
     run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
     run(sys.executable, place / "engine.py", "drop", "tools", bad="is not something that was added")
     assert not (decks / "low.webp").exists() and (addon / "LICENSE").exists()
+    # After a clone without what git leaves out, the rest is brought, and only that.
+    streaks = place / "game/assets/finish/common/streaks.bin"
+    whole = streaks.read_bytes()
+    streaks.unlink()
+    run(sys.executable, place / "engine.py", bad="was changed")
+    assert "1 files brought" in run(sys.executable, place / "engine.py", "fill", engine) and streaks.read_bytes() == whole
+    streaks.write_bytes(b"0")
+    run(sys.executable, place / "engine.py", "fill", engine, bad="was changed")
+    streaks.write_bytes(whole)
+    assert "0 files brought" in run(sys.executable, place / "engine.py", "fill", engine)
+    # A car that builds on another brings that one, and neither is left without the other.
+    said = run(sys.executable, place / pin[0], *pin[1:], "assets/try/taxi", "game/assets/cars/taxi")
+    assert "builds on assets/try/plain, which comes along" in said and (place / "game/assets/cars/plain/sheet.json").exists(), said
+    run(sys.executable, place / "engine.py", "update", engine, first)
+    run(sys.executable, place / "engine.py", "drop", "assets/try/plain", bad="assets/try/taxi builds on assets/try/plain")
+    run(sys.executable, place / "engine.py", "drop", "assets/try/taxi")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/taxi", "game/assets/taxis/taxi", bad="must lie beside it")
+    run(sys.executable, place / "engine.py", "drop", "assets/try/plain")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/lost", bad="builds on assets/try/nowhere, which " + first[:7] + " has not got")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/sly", bad="is no folder beside it")
+    assert not (place / "game/assets/try").exists() and not (place / "game/assets/cars/plain/sheet.json").exists()
     run(sys.executable, place / "engine.py")
     print("PASS a new place, its pin, edits to the copy and an upgrade there and back")
 
@@ -118,6 +154,31 @@ with tempfile.TemporaryDirectory() as work:
     tool = place / "atum/tools/play/check.py"
     checks = place / "tests/checks.json"
     assert "1 checks passed" in run(sys.executable, tool, checks)
+    # Somebody who has only a clone plays it with one command. There is no screen here, so Godot gets one word more.
+    shown = work / "shown"
+    shown.write_text(f'#!/bin/sh\n[ "$1" = --version ] && exec "{os.environ.get("GODOT", "godot")}" --version\necho "$@" >>"{work / "asked"}"\nexec "{os.environ.get("GODOT", "godot")}" --headless --quit-after 5 "$@"\n')
+    shown.chmod(0o755)
+    before = os.environ.get("GODOT", "godot")
+    os.environ["GODOT"] = str(shown)
+    said = run("sh", place / "tools/try.sh", cwd=work)
+    assert "ERROR" not in said, said
+    assert (work / "asked").read_text().strip().endswith(f"--path {place / 'game'} -- --middle"), (work / "asked").read_text()
+    run("sh", place / "tools/try.sh", "best", bad="sh tools/try.sh")
+    os.environ["GODOT"] = before
+    # The views of its drive, measured without a screen: the same words as with one.
+    quick = ("--settle", "2", "--seconds", "0.1", "--frames", "5")
+    program = [before, "--headless", "--path", place / "game", "--script"]
+    said = run(*program, place / "atum/tools/play/numbers.gd", "--", "--level", "cheap", "--cheap", *quick)
+    book = (place / "numbers.txt").read_text()
+    assert "ERROR" not in said and "NUMBERS DONE" in said and all(v["says"] in book for v in json.loads((place / "game/data/drive.json").read_text())["views"]) and "   cheap   " in book, said
+    said = run(*program, place / "atum/tools/play/numbers.gd", "--", "--only", "drive-night", *quick)
+    book = (place / "numbers.txt").read_text()
+    assert book.count("start, night") == 2 and book.count("start, morning") == 1, book
+    if Path("/proc/self/stat").exists():
+        said = run(*program, place / "atum/tools/play/cpu.gd", "--", *quick)
+        assert "ERROR" not in said and said.count("main thread") == 3 and "CPU DONE" in said, said
+    run(*program, place / "atum/tools/play/numbers.gd", "--", "--only", "nothing", bad="No views to stand in")
+    print("PASS a clone is played and measured with one command")
     scripts = {
         "quiet": "\tquit(0)", "code": "\tprint('OK')\n\tquit(3)", "error": "\tprint('OK')\n\tpush_error('no')\n\tquit(0)",
         "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}
@@ -145,9 +206,11 @@ with tempfile.TemporaryDirectory() as work:
         one.wait(20)
         time.sleep(0.5)
     checks.write_text(json.dumps(spec))
-    # One that is dead and not yet cleared away by the system, state Z, does not run.
-    def lives(n): return subprocess.run(["ps", "-o", "stat=", "-p", n], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")
-    left = [n for n in seen.read_text().split() if lives(n)]
+    # A busy machine takes its time to clear away who has ended.
+    def alive(): return [n for n in seen.read_text().split() if subprocess.run(["ps", "-o", "stat=", "-p", n], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")]
+    until = time.time() + 10
+    while alive() and time.time() < until: time.sleep(0.2)
+    left = alive()
     assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
     # Each for its own reason, however long this machine takes.
     for name, why in {"quiet": "never said", "code": "left with 3", "error": "printed an error", "hang": "ran out of time"}.items():

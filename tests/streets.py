@@ -1,6 +1,8 @@
 """An invented quarter, built twice: on the level where they drive on the right, and moved, turned and on a slope where they
 drive on the left. No real place is in here."""
+import contextlib
 import hashlib
+import io
 import json
 import math
 import shutil
@@ -21,7 +23,7 @@ from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
 from tools.streets.town import Plane, beneath, meets_again, swept
 
 
-def quarter(folder, lat, lon, turn, yard=0, close=False):
+def quarter(folder, lat, lon, turn, yard=0, close=False, school=""):
     """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond. `close`: houses wall to wall, one like a wedge, one that is turned, and one in the yard of another."""
     plane, c, s = Plane(lat, lon), math.cos(math.radians(turn)), math.sin(math.radians(turn))
     nodes, ways, relations, spot = [], [], [], {}
@@ -42,7 +44,7 @@ def quarter(folder, lat, lon, turn, yard=0, close=False):
     def house(x, z, w, d, **tags): return way([(x, z), (x + w, z), (x + w, z + d), (x, z + d), (x, z)], **{"building": "yes", **tags})
     node(0, 0, highway="traffic_signals")
     node(-40, 0, highway="crossing", crossing="marked")
-    way([(-400, 0), (-100, 0), (-40, 0), (0, 0), (60, 0), (400, 0)], highway="secondary", name="Long Road", lanes="2", width="9", sidewalk="both", sidewalk__both__width="3")      # 1: runs past the map
+    way([(-400, 0), (-100, 0), *([(-52.6, 0)] if school else []), (-40, 0), (0, 0), (60, 0), (400, 0)], highway="secondary", name="Long Road", lanes="2", width="9", sidewalk="both", sidewalk__both__width="3")      # 1: runs past the map
     way([(0, -90), (0, 0), (0, 60), (0, 90)], highway="residential", name="Cross Street", sidewalk="both")   # 2
     way([(0, 60), (60, 60), (60, 0)], highway="residential", name="One Way", oneway="yes", sidewalk="no")    # 3
     way([(-100, 0), (-100, 60), (0, 60)], highway="service", name="Alley")                                   # 4
@@ -63,6 +65,10 @@ def quarter(folder, lat, lon, turn, yard=0, close=False):
         way([(-90, -80), (-20, -80), (-20, -12), (-90, -12), (-90, -80)], leisure="park")                    # 12
         way([(-70, -60), (-50, -60), (-50, -40), (-70, -40), (-70, -60)], natural="water")                   # 13
     node(-30, -30, natural="tree")
+    # Round two of the houses and a part of a third, with a bend, over the pavements of two streets.
+    if school: way([(-97, 5), (-5, 5), (-5, 57), (-64, 57), (-64, 40), (-97, 40), (-97, 5)], amenity="school", name=school)
+    # And a drive into its yard, close to a wall, so that there is no room beside it.
+    if school: way([(-52.6, 0), (-52.6, 42)], highway="service")
     relations.append(([("way", 10, "outer"), ("way", 11, "inner")], {"type": "multipolygon", "building": "yes", "height": "15"}))
     text = ['<osm version="0.6">']
     say = lambda tags: "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items())
@@ -125,7 +131,6 @@ def judge(folder, out, rules, at, sloping):
 
     raw, cell, size = (out / "levels.bin").read_bytes(), town["cell"], town["section"]
     rows = {tuple(r["at"]): r for r in town["sections"]}
-    import zlib
 
     def kind(x, z):
         key = (math.floor(x / size) * size, math.floor(z / size) * size)
@@ -270,6 +275,23 @@ def messy(work):
     ring = text[text.index('<way id="11"'):]
     ring = ring[:ring.index("</way>")]
     assert "relation/1" in with_("yard", (ring, ring[:ring.rindex("<nd")] + ring[ring.index("/>", ring.rindex("<nd")) + 2:]))["broken"]
+    # Two halves of an avenue have an island between them, behind a kerb. A bay drawn as an outline is asphalt.
+    box_ = json.loads((work / "level/map.json").read_text())["box"]
+    plane = Plane((box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2)
+    spots = {901: (-90, -78), 902: (-10, -78), 903: (-90, -70), 904: (-10, -70), 905: (-82, 4), 906: (-76, 4), 907: (-76, 6.5), 908: (-82, 6.5)}
+    street = lambda k, a, b: f'<way id="{k}" version="1"><nd ref="{a}"/><nd ref="{b}"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/><tag k="lanes" v="2"/><tag k="width" v="7"/><tag k="sidewalk" v="no"/></way>'
+    bay = '<way id="90" version="1">' + "".join(f'<nd ref="{r}"/>' for r in (905, 906, 907, 908, 905)) + '<tag k="area:highway" v="tertiary"/></way>'
+    more = "".join(f'<node id="{k}" version="1" lat="{plane.lat - z / plane.north:.9f}" lon="{plane.lon + x / plane.east:.9f}"/>' for k, (x, z) in spots.items())
+    with_("halves", ("</osm>", more + street(91, 901, 902) + street(92, 902, 904) + street(93, 904, 903) + street(94, 903, 901) + bay + "</osm>"))
+    town = json.loads((made / "town.json").read_text())
+    raw, size, wide = (made / "levels.bin").read_bytes(), town["section"], round(town["section"] / town["cell"])
+
+    def level(x, z):
+        row = next(r for r in town["sections"] if r["at"] == [math.floor(x / size) * size, math.floor(z / size) * size])
+        a, n = row["levels"]
+        return zlib.decompress(raw[a:a + n])[int((z - row["at"][1]) / town["cell"]) * wide + int((x - row["at"][0]) / town["cell"])]
+    assert (level(-50, -74), level(-50, -71)) == (RAISED, FLUSH), "no kerb round an island"
+    assert (level(-79, 5.5), level(-70, 5.5)) == (FLUSH, RAISED), "a bay drawn as an outline"
     # Gravel is drawn as such only where the rules want it.
     layers = lambda: {f for s in json.loads((made / "town.json").read_text())["sections"] for f in s["finishes"]}
     gravel = (long, long + '<tag k="surface" v="gravel"/>')
@@ -338,6 +360,22 @@ def messy(work):
         for long in (12, 40):
             assert beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *through)) and not beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *([(2.0, -20), (2.0, 20)][::turned]))), "a street that fits below the end of a bridge is lost, or one is seen in its bank"
         assert not beneath(road(3.66, (0, 0), (40, 0)), road(3.0, *drive)), "a drive that ends on a bridge passes below it"
+    # A town says which tools built it, and the checks of a place say when those are not the ones beside them.
+    from tools.streets import stamp
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools/play"))
+    import check as checks
+    def quietly():
+        """What it says of the towns below, without its words: they would read like a failure of this test."""
+        with contextlib.redirect_stdout(io.StringIO()): return checks.towns(place)
+    place = work / "stamped"
+    shutil.rmtree(place, ignore_errors=True)
+    shutil.copytree(made, place / "data/town")
+    plan = json.loads((made / "town.json").read_text())
+    assert stamp.older(made) is None and quietly() == [], "a town just built passes for older than its tools"
+    (place / "data/town/town.json").write_text(json.dumps({**plan, "tools": "0123456789abcdef"}))
+    assert "other tools" in stamp.older(place / "data/town") and quietly() == ["data/town"], "a town of other tools is not noticed"
+    (place / "data/town/town.json").write_text(json.dumps({k: v for k, v in plan.items() if k != "tools"}))
+    assert "does not say" in stamp.older(place / "data/town") and quietly() == [], "one from before the mark fails, or nothing is said of it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)
@@ -384,11 +422,19 @@ if __name__ == "__main__":
     subprocess.run([sys.executable, "-c", "import sys; sys.modules['scipy'] = None; import tools.streets.build as b; b.build(*sys.argv[1:3], dict(side='right'))", work / "level", work / "none"], cwd=Path(__file__).resolve().parent.parent, check=True)
     # The same quarter a hundred metres up, and one with a yard so large that one can walk about in it for long.
     high = work / "high"
-    shutil.copytree(work / "level", high, dirs_exist_ok=True)
+    quarter(high, 12.0, 30.0, 0, school="Invented School")
     (high / "heights.json").write_text(json.dumps(dict(cell=8, x=-240, z=-240, columns=61, rows=61, y=[100.0] * 3721)))
-    builder.build(high, work / "town_high", dict(side="right"))
+    made = builder.build(high, work / "town_high", dict(side="right"))
+    plots = json.loads((work / "town_high/town.json").read_text())["plots"]
+    assert made["grounds"] == 1 and [(p["kind"], p["name"], len(p["ring"])) for p in plots] == [("school", "Invented School", 6)], plots
+    assert "plots" not in json.loads((work / "town_right/town.json").read_text())
     quarter(work / "large", 12.0, 30.0, 0, yard=45)
     builder.build(work / "large", work / "town_yard", dict(side="right"))
+    # A strip to park on where the map is silent, as wide as it is said to be, for the kinds of street that are named.
+    laid = builder.build(work / "level", work / "town_laid", dict(side="right", lay_by=["residential"]))
+    from tools.finish.land import CODE, Land
+    paved = [float((Land(work / t).what == CODE["road"]).sum()) / 16 for t in ("town_right", "town_laid")]
+    assert laid["lanes"] and paved[1] - paved[0] > 300, paved
     quarter(work / "close", 12.0, 30.0, 0, close=True)
     builder.build(work / "close", work / "town_close", dict(side="right"))
     print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections, messy maps")

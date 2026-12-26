@@ -1,0 +1,277 @@
+{
+ "like": "base",
+ "about": "A dense city of the hot, wet tropics: narrow plastered houses with shops below, patched asphalt, small concrete pavers, evergreen trees, poles with cables.",
+ "from": "stand-in: styles of houses from Vietnamese streets, estimated by eye; nothing measured in your place",
+ "sky": {"clouds": 1.0, "high": 0.7, "aerosol_depth": 0.35},
+ "town": {"storeys": [2, 5], "small_storeys": [1, 4], "small_area": 45},
+ "ground": {
+  "rows": {
+   "road": {"wide": 1.0, "second": {"share": 0.4}},
+   "pavement": {
+    "joint": [0.3, 0.3, 0.006, 0.0],
+    "pressed": [4, 0.011, 0.5, 0.75],
+    "low": [0.36, 0.33, 0.31],
+    "high": [0.6, 0.55, 0.51],
+    "stone": [0.4, 0.38, 0.33, 0.2],
+    "dirt": 0.85,
+    "broken": 0.08
+   },
+   "soil": {"low": [0.24, 0.17, 0.11], "high": [0.5, 0.38, 0.27]}
+  },
+  "wild": "yard"
+ },
+ "walls": {
+  "weather": 1.7,
+  "bills": 0.7,
+  "dress": {
+   "tube": {"ac": 0.5, "washing": 0.4, "plants": 0.45, "shut": 0.2, "screen": 0.25},
+   "home": {"ac": 0.45, "washing": 0.35, "plants": 0.4, "shut": 0.15, "screen": 0.2},
+   "block": {"ac": 0.5, "washing": 0.35, "plants": 0.25, "shut": 0.1, "screen": 0.15}
+  },
+  "signs": [
+   {"say": "CÀ PHÊ", "under": "Sáng · Trưa · Tối", "trade": "cafe"},
+   {"say": "TẠP HÓA", "trade": "grocer"},
+   {"say": "Nhà thuốc", "trade": "pharmacy"},
+   {"say": "Bánh mì", "under": "Giòn nóng mỗi ngày", "trade": "bakery"},
+   {"say": "CƠM TẤM", "under": "Sườn · Bì · Chả", "trade": "restaurant"},
+   {"say": "PHỞ BÒ", "under": "Tái · Nạm · Gầu", "trade": "restaurant"},
+   {"say": "SỬA XE MÁY", "under": "Vá ruột · Thay nhớt", "trade": "hardware"},
+   {"say": "ĐIỆN THOẠI", "under": "Mua bán · Sửa chữa", "trade": "electronics"},
+   {"say": "Thời trang nữ", "trade": "clothes"},
+   {"say": "QUẦN ÁO TRẺ EM", "trade": "clothes"},
+   {"say": "Trà sữa", "trade": "cafe"},
+   {"say": "NHÀ SÁCH", "under": "Văn phòng phẩm", "trade": "books"},
+   {"say": "ĐỒ GIA DỤNG", "trade": "kitchen"},
+   {"say": "KIM KHÍ ĐIỆN NƯỚC", "trade": "hardware"},
+   {"say": "BÁCH HÓA", "under": "Gạo · Mắm · Dầu ăn", "trade": "grocer"},
+   {"say": "Tiệm bánh ngọt", "trade": "bakery"},
+   {"say": "BÚN CHẢ", "trade": "restaurant"},
+   {"say": "TÂN DƯỢC", "trade": "pharmacy"},
+   {"say": "Giày dép", "trade": "clothes"},
+   {"say": "SIM THẺ", "under": "Nạp tiền", "trade": "electronics"},
+   {"say": "CHÈ · SINH TỐ", "trade": "cafe"},
+   {"say": "TRÁI CÂY", "under": "Tươi mỗi ngày", "trade": "grocer"},
+   {"say": "CẮT TÓC", "under": "Gội đầu · Uốn · Nhuộm", "trade": "salon"},
+   {"say": "NHA KHOA", "trade": "clinic"}
+  ],
+  "usual": "tube",
+  "signs_by_day": 0.5,
+  "palettes": {
+   "white": {"like": "base", "wall": ["#d5d0c4", "plaster"], "trim": ["#cfcabd", "plaster"], "roof": ["#8a3b2e", "sheet"], "age": 0.6},
+   "cream": {
+    "like": "base",
+    "wall": ["#d6c8a6", "plaster"],
+    "accent": ["#9a958a", "concrete"],
+    "trim": ["#ddd5c0", "plaster"],
+    "roof": ["#8a3b2e", "sheet"],
+    "frame": ["#3a3c3e", "metal"],
+    "age": 0.6
+   },
+   "yellow": {"like": "base", "wall": ["#c9a75c", "plaster"], "trim": ["#d8c9a0", "plaster"], "roof": ["#45698a", "sheet"], "frame": ["#5a4030", "metal"], "age": 0.7},
+   "green": {"like": "base", "wall": ["#9db093", "plaster"], "trim": ["#c9cdbf", "plaster"], "roof": ["#7d3a30", "sheet"], "frame": ["#d8d8d2", "metal"], "age": 0.7},
+   "blue": {"like": "base", "wall": ["#9aafbd", "plaster"], "trim": ["#cdd2d3", "plaster"], "roof": ["#5b7f96", "sheet"], "frame": ["#d8d8d2", "metal"], "age": 0.6},
+   "pink": {
+    "like": "base",
+    "wall": ["#bf917f", "plaster"],
+    "accent": ["#9b8d84", "concrete"],
+    "trim": ["#d5c3b6", "plaster"],
+    "roof": ["#6e6f70", "sheet"],
+    "frame": ["#5a4030", "metal"],
+    "age": 0.65
+   },
+   "grey": {"like": "base", "wall": ["#96938c", "concrete"], "accent": ["#85827b", "concrete"], "trim": ["#a5a199", "concrete"], "roof": ["#7f8486", "sheet"], "age": 0.95}
+  },
+  "styles": {
+   "tube": {
+    "storey": 3.2,
+    "unit": 4.5,
+    "face": "narrow",
+    "motley": true,
+    "palettes": ["white", "white", "cream", "cream", "yellow", "green", "blue", "pink", "grey"],
+    "parapet": 0.9,
+    "zones": [
+     {
+      "floors": 1,
+      "height": 3.6,
+      "rows": {
+       "front": {"repeat": [[["shop", "roller", "roller", "awning shop", "awning shop", "roller", "gate"], 4.0]], "least": 0.3, "plain": "gate"},
+       "side": {"repeat": [[["blind accent", "blind accent", "pipe"], 3.1]], "plain": "blind accent"},
+       "party": "blind accent",
+       "corner": {"repeat": [[["shop", "roller", "blind accent", "blind accent", "roller", "pipe"], 4.0]], "least": 0.3, "plain": "blind"}
+      }
+     },
+     {
+      "rows": {
+       "front": {"repeat": [[["tube balcony", "tube glass balcony", "tube window", "tube balcony"], 4.0]], "least": 0.3, "plain": "blind"},
+       "side": {"ends": [["blind accent", 0.5]], "repeat": [[["blind accent", "blind accent", "pipe", "high window", "high window", "vent"], 3.1]], "plain": "blind accent"},
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["tube window", "blind accent", "tube balcony", "high window", "tube window", "pipe"], 3.3]], "least": 0.4, "plain": "blind"}
+      }
+     }
+    ],
+    "crown": {"front": "parapet", "side": "blind accent", "party": "blind accent"},
+    "roof": [
+     {"kind": "box", "wide": 0.94, "deep": 0.32, "high": 2.7, "share": 0.5, "z": 0.62},
+     {"kind": "canopy", "wide": 0.8, "deep": 0.3, "high": 2.5, "share": 0.45, "z": 0.12},
+     {"kind": "tank", "wide": 1.7, "deep": 1.1, "high": 1.5, "share": 0.5, "x": "any", "z": 0.85}
+    ]
+   },
+   "home": {
+    "like": "tube",
+    "zones": [
+     {
+      "floors": 1,
+      "height": 3.4,
+      "rows": {
+       "front": {"repeat": [[["gate", "roller", "entry"], 3.6]], "least": 0.3, "plain": "gate"},
+       "side": "blind accent",
+       "party": "blind accent",
+       "corner": {"repeat": [[["blind accent", "gate", "blind accent", "high window", "roller"], 3.6]], "least": 0.3, "plain": "blind"}
+      }
+     },
+     {
+      "rows": {
+       "front": {"repeat": [[["tube window", "tube balcony"], 3.8]], "least": 0.3, "plain": "blind"},
+       "side": {"ends": [["blind accent", 0.5]], "repeat": [[["blind accent", "blind accent", "pipe", "high window", "high window", "vent"], 3.1]], "plain": "blind accent"},
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["tube window", "blind accent", "high window", "tube window"], 3.3]], "least": 0.4, "plain": "blind"}
+      }
+     }
+    ]
+   },
+   "block": {
+    "storey": 3.5,
+    "parapet": 1.0,
+    "palettes": ["white", "cream", "grey"],
+    "face": "wide",
+    "zones": [
+     {
+      "floors": 1,
+      "height": 4.2,
+      "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind", "corner": {"repeat": [[["shop", "blind"], 4.2]], "least": 0.3, "plain": "blind"}}
+     },
+     {
+      "rows": {
+       "front": {"repeat": [["wide window", 3.4]], "plain": "blind"},
+       "side": {"repeat": [["blind", 2.0], ["wide window", 3.4]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["wide window"], 3.4]], "least": 0.4, "plain": "blind"}
+      }
+     }
+    ],
+    "crown": {"front": "parapet"},
+    "roof": [
+     {"kind": "box", "wide": 4.0, "deep": 3.5, "high": 2.8, "x": "any", "z": "any", "whole": true},
+     {"kind": "tank", "wide": 1.7, "deep": 1.1, "high": 1.5, "x": "any", "z": "any"}
+    ]
+   },
+   "shed": {
+    "storey": 3.0,
+    "palettes": ["grey", "white"],
+    "face": "wide",
+    "zones": [{"rows": {"front": {"repeat": [["gate", 3.5]], "least": 0.3, "plain": "gate"}, "side": "blind"}}],
+    "roof": [{"kind": "shed roof", "over": 0.3, "high": 0.5}]
+   }
+  },
+  "choose": [
+   {"height": [0, 3.7], "style": {"shed": 1}},
+   {"area": [0, 26], "style": {"home": 1}},
+   {"area": [900, 1000000000.0], "style": {"block": 1}},
+   {"height": [18, 999], "style": {"block": 1}},
+   {"area": [330, 900], "style": {"block": 3, "tube": 1}},
+   {"fronts": [0, 0], "style": {"home": 1}},
+   {"style": {"tube": 4, "home": 1}}
+  ]
+ },
+ "plants": {
+  "street": {"kinds": {"street": 2.0, "tiered": 1.0, "avenue": 1.0}, "every": 8.0, "share": 0.8},
+  "yard": {"kinds": {"avenue": 1.0, "street": 2.0, "shrub": 2.0}},
+  "tubs": {"share": 0.45}
+ },
+ "life": {
+  "people": "walkers_summer",
+  "hats": 0.22,
+  "vehicles": 50,
+  "walkers": 60,
+  "bikes": 0.78,
+  "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
+  "assets": ["assets/people/walkers_summer", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
+ },
+ "grounds": {
+  "together": ["Mầm non", "Tiểu học", "Trung học", "cơ sở", "phổ thông", "Đại học", "Cao đẳng", "Học viện", "Bệnh viện", "Phòng khám", "Đa khoa", "Uỷ ban", "Nhân dân"],
+  "looks": {"wall": {"tone": "e6c878"}}
+ },
+ "things": {
+  "trim": {
+   "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},
+   "gutters": {"share": 0.25},
+   "creepers": {"share": 0.05},
+   "meters": {"share": 0.4},
+   "steps": {"share": 0.75, "wide": [1.4, 3.6], "high": [0.08, 0.2], "tones": ["8f8a80", "7c4a3a", "a39c90", "6d6a66"]}
+  },
+  "gate": {"share": 0.7, "tones": ["2f5d8a", "7b7f80", "3a5a48", "8a3a2c"]},
+  "company": {
+   "share": 0.75,
+   "quiet": 0.3,
+   "wall": 0.3,
+   "there": 0.72,
+   "tones": ["b3261e", "b3261e", "1f56a3", "1f56a3", "2b7a4b", "d9a32b", "c9472b"],
+   "menus": [
+    {"title": "THỰC ĐƠN", "lines": [["Cà phê đen", "18K"], ["Cà phê sữa", "22K"], ["Bạc xỉu", "25K"], ["Trà đào", "30K"], ["Nước cam", "30K"], ["Sinh tố bơ", "35K"]]},
+    {"title": "Cơm trưa", "lines": [["Cơm sườn", "45K"], ["Cơm gà", "45K"], ["Bún thịt", "40K"], ["Canh chua", "20K"], ["Trà đá", "3K"]]},
+    {"title": "PHỞ", "lines": [["Tái", "50K"], ["Chín", "50K"], ["Gầu", "55K"], ["Đặc biệt", "70K"]]},
+    {"title": "Bánh mì", "lines": [["Thịt", "25K"], ["Trứng", "20K"], ["Chả", "22K"], ["Pa-tê", "22K"]]}
+   ],
+   "kinds": {
+    "cafe": {"share": 0},
+    "greengrocer": {"share": 0.7},
+    "talk": {"share": 0.8},
+    "noodles": {
+     "share": 2.2,
+     "trades": ["restaurant", "cafe"],
+     "size": [4.0, 2.3],
+     "things": [
+      ["cart", -1.2, 0.75],
+      ["low_table", 0.35, 0.75],
+      ["stool", 0.35, 0.28],
+      ["stool", 0.35, 1.24],
+      ["stool", -0.2, 0.75],
+      ["low_table", 1.45, 1.25],
+      ["stool", 1.45, 0.78],
+      ["stool", 1.45, 1.74],
+      ["stool", 1.98, 1.25],
+      ["crates", 1.8, 0.2]
+     ],
+     "people": [
+      ["serve", -1.2, 0.2, 0],
+      ["low_eat", 0.35, 0.28, 0],
+      ["low_eat", 0.35, 1.24, 180],
+      ["low_talk", 1.45, 0.78, 0],
+      ["low_eat", 1.45, 1.74, 180],
+      ["low_eat", 1.98, 1.25, -90],
+      ["talk", -1.4, 1.7, 180]
+     ]
+    },
+    "coffee": {
+     "share": 2.0,
+     "size": [3.2, 1.7],
+     "things": [
+      ["coffee_table", -0.9, 0.85],
+      ["stool", -1.4, 0.8],
+      ["stool", -0.42, 0.8],
+      ["coffee_table", 0.75, 0.75],
+      ["stool", 0.3, 0.35],
+      ["stool", 0.75, 1.22],
+      ["stool", 1.25, 0.75],
+      ["easel", 1.4, 1.45]
+     ],
+     "people": [["low", -1.4, 0.8, 90], ["low_talk", -0.42, 0.8, -90], ["low", 0.3, 0.35, 45], ["low_talk", 1.25, 0.75, -90]]
+    },
+    "bread": {"share": 0.8, "trades": ["bakery"], "size": [2.0, 1.8], "things": [["cart", 0, 0.75]], "people": [["serve", 0.1, 0.2, 0], ["talk", 0.3, 1.6, 180]]}
+   }
+  },
+  "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},
+  "lane": {"walk": [0.85, 2.5], "every": [2.2, 4.5], "scooter": 0.4, "tub": 0.3, "size": [0.45, 0.7], "kind": "shrub", "from": "estimate: alleys of old quarters, where nobody can park across the pavement"},
+  "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}
+ }
+}

@@ -4,6 +4,7 @@ extends SceneTree
 
 const Road := preload("res://addons/anka_world/onward/road.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Town := preload("res://addons/anka_world/streets/town.gd")
 const DT := 1.0 / 60
 
 var failed := 0
@@ -66,6 +67,38 @@ func run() -> void:
 	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA ONWARD OK")
 	quit(1 if failed else 0)
+
+
+# The streets of one stretch in squares of many sections: its own part of the ground and no more, packed files read, and as many triangles of each finish.
+func joined(from: String, own: Rect2, at: Vector3) -> void:
+	var counts := []
+	var nodes := []
+	for block in [0.0, 256.0]:
+		var town := Town.new()
+		town.own = own
+		town.block = block
+		town.reach = 5000.0
+		town.position = at
+		root.add_child(town)
+		expect(town.open(from), "No town in " + from)
+		town.fill(at)
+		expect(town.complete(at), "Not all of it is there")
+		var by := {}
+		var many := 0
+		for node: MeshInstance3D in town.find_children("*", "MeshInstance3D", true, false):
+			# Draws, one for each finish of a mesh.
+			many += node.mesh.get_surface_count()
+			for k in node.mesh.get_surface_count():
+				var finish: String = String(node.name) if block > 0.0 else node.mesh.surface_get_material(k).resource_name
+				by[finish] = by.get(finish, 0) + node.mesh.surface_get_array_index_len(k) / 3
+		counts.append(by)
+		nodes.append(many)
+		var all: int = town.plan.sections.size()
+		var mine: int = town.plan.sections.filter(func(row): return own.has_point(Vector2(row.at[0], row.at[1]))).size()
+		expect(mine < all and (town._rows.size() == mine if block == 0.0 else town._rows.values().reduce(func(sum, row): return sum + row.of.size(), 0) == mine), "%d of %d sections, where %d are its own" % [town._rows.size(), all, mine])
+		town.free()
+	expect(counts[0] == counts[1] and counts[0].get("road", 0) > 0, "In squares it has %s in place of %s" % [counts[1], counts[0]])
+	expect(nodes[1] < nodes[0], "%d draws in place of %d" % [nodes[1], nodes[0]])
 
 
 # A stretch that cannot be read: nobody gets into it, and the road ends before it with ground under it.
@@ -415,6 +448,8 @@ func over(folder: String, plants: String) -> void:
 	expect(absf(ride.car.position.y - high) < 0.01 and absf(high) > 1.0, "It stands at %.2f and its street is at %.2f" % [ride.car.position.y, high])
 	for go in road.moved.get_connections(): road.moved.disconnect(go.callable)
 	ride.free()
+
+	joined(two.folder.path_join("town"), two.town.own, two.position)
 
 	# What lies far behind is let go, and comes again.
 	var ground_: WeakRef = weakref(one.land.material)

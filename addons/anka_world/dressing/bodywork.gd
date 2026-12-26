@@ -4,6 +4,7 @@ extends RefCounted
 ## X right, Y up, -Z forward, origin on the ground. A sheet names what each
 ## part does and what each finish is. See PLAYBOOK.md, "Cars from photographs".
 
+const Pictures := preload("../pictures.gd")
 const Paint := preload("paint.gdshader")
 const Glazing := preload("glazing.gdshader")
 const Trim := preload("trim.gdshader")
@@ -76,11 +77,13 @@ var picture_folder := ""
 
 func picture(finish: String, file: String) -> Texture2D:
 	if pictures.has(finish): return pictures[finish]
-	var image := Image.new()
-	var error := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(picture_folder.path_join(file)))
-	assert(error == OK, "No picture called " + file)
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	var path := picture_folder.path_join(file)
+	return Pictures.one([path], func():
+		var image := Image.new()
+		var error := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
+		assert(error == OK, "No picture called " + file)
+		image.generate_mipmaps()
+		return image)
 
 
 ## Where scanned reliefs are kept, one <name>.scan.bin each, by
@@ -91,11 +94,13 @@ var _scans := {}
 
 func scan(id: String) -> Texture2D:
 	if not _scans.has(id):
-		var image := Image.new()
-		var error := image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(scan_folder.path_join(id + ".scan.bin")))
-		assert(error == OK, "No scan called " + id)
-		image.generate_mipmaps()
-		_scans[id] = ImageTexture.create_from_image(image)
+		var path := scan_folder.path_join(id + ".scan.bin")
+		_scans[id] = Pictures.one([path], func():
+			var image := Image.new()
+			var error := image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))
+			assert(error == OK, "No scan called " + id)
+			image.generate_mipmaps()
+			return image)
 	return _scans[id]
 
 
@@ -113,6 +118,12 @@ func light(finish: String, power: float, colour := Color.WHITE) -> void:
 	if not finishes.has(finish): return
 	finishes[finish].set_shader_parameter("power", power)
 	finishes[finish].set_shader_parameter("glow", colour)
+
+
+## The lamplight on what is inside: `names` of finishes of kind "trim".
+func lamplight(names: Array, value: Vector3) -> void:
+	for finish in names:
+		if finishes.has(finish): finishes[finish].set_shader_parameter("lamplight", value)
 
 
 func _share(key: String, value: float, kinds: Array) -> void:

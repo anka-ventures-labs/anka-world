@@ -1,0 +1,63 @@
+{
+ "about": "Published figures, each with where it stands. The makers' own pages could not be opened from here; what they say was read through search extracts. Metres, kilograms, kilowatts, km/h. The car is the GT-Line with the face of 2020 on.",
+ "length": {
+  "value": 3.595,
+  "from": "kia.com for Mauritius, Kia Australia's brochure and bonbanh.com for Vietnam, read through a search extract",
+  "about": "the model has 3.598"
+ },
+ "width": {
+  "value": 1.595,
+  "from": "the same three, read through a search extract",
+  "about": "without the mirrors. The model has 1.595: its body was solved 39 mm wider and is drawn in to this, see the README"
+ },
+ "width_with_mirrors": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "height": {
+  "value": 1.485,
+  "from": "kia.com for Mauritius, Kia Australia's brochure and mytour.vn, read through a search extract; kia.com for Fiji and bonbanh.com have 1.495",
+  "about": "the model has 1.498 at the roof, 1.533 with its aerial"
+ },
+ "wheelbase": {
+  "value": 2.4,
+  "from": "mytour.vn and bonbanh.com, read through a search extract",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's wheels stand at 1.37 and 1.38, middle to middle, from the width"
+ },
+ "clearance": {
+  "value": 0.151,
+  "from": "bonbanh.com, read through a search extract; mytour.vn has 0.152",
+  "about": "the model's black lip in front hangs at 0.13"
+ },
+ "kerb_weight": {
+  "value": 983,
+  "from": "kia.com for Malaysia, 1.2 GT-Line, read through a search extract; 960 at bonbanh.com for another version",
+  "about": ""
+ },
+ "power": {
+  "value": 61.8,
+  "from": "kia.com for Malaysia, 1.2 petrol, read through a search extract",
+  "about": "at 6000 a minute"
+ },
+ "top_speed": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "tyres": {
+  "value": "195/45 R16",
+  "from": "Kia Australia's brochure, GT-Line, read through a search extract",
+  "about": "the model's radius is 0.291 m. Vietnam's lists give 15 in wheels for some versions: whether the GT-Line there has these is not settled"
+ },
+ "wheels": {
+  "value": "16 in alloy, four nuts",
+  "from": "the photographs",
+  "about": "read from the side view"
+ }
+}

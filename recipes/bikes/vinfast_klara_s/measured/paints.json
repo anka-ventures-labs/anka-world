@@ -1,0 +1,10 @@
+{
+ "about": "sRGB. The five names and dots are those of VinFast's brochure of January 2025. Red: the middle of the side lid in a photograph from a shop, against the white lines on it. White, navy, green and black: the brochure's dots, brought to what the shield shows beside its light in the brochure's row of five. Seat, box and footboard are brown with four of them and black with the black one, read in the same pictures. Metal and flake are chosen by eye.",
+ "paints": {
+  "Đỏ tươi": {"pigment": "#b5141c", "metal": 0.35, "flake": 0.45, "also": {"seat": "#4d3c33", "mat": "#43352e", "stripe": "#e6e3dd"}},
+  "Xanh tím than": {"pigment": "#1c3264", "metal": 0.5, "flake": 0.5, "also": {"seat": "#4d3c33", "mat": "#43352e", "stripe": "#e6e3dd"}},
+  "Xanh lục": {"pigment": "#2f5a5f", "metal": 0.45, "flake": 0.4, "also": {"seat": "#4d3c33", "mat": "#43352e", "stripe": "#e6e3dd"}},
+  "Trắng ngọc trai": {"pigment": "#e9ebea", "metal": 0.05, "flake": 0.35, "also": {"seat": "#4d3c33", "mat": "#43352e", "stripe": "#93262b"}},
+  "Đen nhám": {"pigment": "#2a2b2b", "metal": 0.1, "flake": 0.12, "also": {"seat": "#212122", "mat": "#1f1f20", "stripe": "#dcdbd6"}}
+ }
+}

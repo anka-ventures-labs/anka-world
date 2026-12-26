@@ -18,21 +18,26 @@ static var _seen := {}
 var _turned := 0.0
 
 
+## Reads somebody beforehand, so that the first car with them in it does not wait for that: 20 ms.
+static func know(folder: String) -> void:
+	if _seen.has(folder): return
+	var from := Bodywork.read(folder.path_join("person.glb.bin"))
+	var image := Image.new()
+	image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("person.webp.bin")))
+	image.generate_mipmaps()
+	var skin := ShaderMaterial.new()
+	skin.shader = Painted
+	skin.set_shader_parameter("map", ImageTexture.create_from_image(image))
+	# Body, head and hair stand side by side in squares, over a strip of 16 for the seat and the wheel.
+	if image.get_width() > (image.get_height() - 16) * 2: skin.set_shader_parameter("hair", 2.0 / 3.0)
+	skin.set_shader_parameter("neck", Vector3(0, -0.17, 0.09))
+	var chair := from.find_child("chair*", true, false)
+	_seen[folder] = [from.find_child("person*", true, false).mesh, skin, chair.mesh if chair else null]
+	from.free()
+
+
 func open(folder: String) -> void:
-	if not _seen.has(folder):
-		var from := Bodywork.read(folder.path_join("person.glb.bin"))
-		var image := Image.new()
-		image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("person.webp.bin")))
-		image.generate_mipmaps()
-		var skin := ShaderMaterial.new()
-		skin.shader = Painted
-		skin.set_shader_parameter("map", ImageTexture.create_from_image(image))
-		# Body, head and hair stand side by side in squares, over a strip of 16 for the seat and the wheel.
-		if image.get_width() > (image.get_height() - 16) * 2: skin.set_shader_parameter("hair", 2.0 / 3.0)
-		skin.set_shader_parameter("neck", Vector3(0, -0.17, 0.09))
-		var chair := from.find_child("chair*", true, false)
-		_seen[folder] = [from.find_child("person*", true, false).mesh, skin, chair.mesh if chair else null]
-		from.free()
+	know(folder)
 	mesh = _seen[folder][0]
 	material_override = _seen[folder][1]
 

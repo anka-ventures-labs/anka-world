@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 // A cell of a front as geometry. Vertices are shares of the cell's size plus metres: see cells.gd.
 #include "front.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 
 varying vec3 v_cell;          // where in the cell, metres
 varying vec3 v_size;
@@ -108,7 +108,7 @@ void fragment() {
 		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
 		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
 		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along - v_cell.xy + v_size.xy * 0.5);
-		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
+		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;
 		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, anka_front_afar > 0.0 ? anka_lamplight(v_world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
@@ -140,7 +140,7 @@ void fragment() {
 			vec4 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
 			board = anka_unsigned(board, v_seed, texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0).x);
 			p.color = board.rgb;
-			EMISSION = board.rgb * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
+			EMISSION = board.rgb * board.a * (anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3 + anka_front_outside * anka_front_sign_day);
 			p.rough = 0.4;
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {

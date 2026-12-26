@@ -1,0 +1,45 @@
+{
+ "about": "Fonts for signs, by name on Fontsource. All reach from Latin to Vietnamese.",
+ "fonts": {
+  "anton": {
+   "version": "5.3.1",
+   "weight": 400,
+   "sha256": "ace4b74a72ace154f9e6a661ccfce76d218770b062542da609ad87fc76f5c087"
+  },
+  "oswald": {
+   "version": "5.3.1",
+   "weight": 600,
+   "sha256": "dd99e7be32f8d077559e9cc6b8589450ff976419629330121cd2aa3a073d1322"
+  },
+  "lobster": {
+   "version": "5.3.1",
+   "weight": 400,
+   "sha256": "d377cc7d317e7214eece4a6e0289682e1562e42d0229c6669c84c76f56052a22"
+  },
+  "pacifico": {
+   "version": "5.3.1",
+   "weight": 400,
+   "sha256": "3302ece67d58c2ada86a33564bc4a876763aa26169075f30349f621dd900a7f6"
+  },
+  "be-vietnam-pro": {
+   "version": "5.3.1",
+   "weight": 800,
+   "sha256": "c456644f315783f4da2a740b7f1eef0f919bebcdd4b37aad39c601c8bb2ce400"
+  },
+  "playfair-display": {
+   "version": "5.3.1",
+   "weight": 700,
+   "sha256": "66323c642ed9f276e58b5adcc2055f0faeae264d39bae7f57b7bfe65017c79b7"
+  },
+  "baloo-2": {
+   "version": "5.3.1",
+   "weight": 700,
+   "sha256": "d5d0aa4add31c8fb4c2eddee2f4a5a771ab1451a3de4a014d84ba2ee7e518a4b"
+  },
+  "bitter": {
+   "version": "5.3.1",
+   "weight": 700,
+   "sha256": "4e406fe73930b849e9d7623cccac0835acb9c26d8fd43624f559b9efa7897a5f"
+  }
+ }
+}

@@ -32,7 +32,9 @@ func setup(body: Bodywork, cabin: Dictionary) -> void:
 		mat.set_shader_parameter("line_from", from)
 		mat.set_shader_parameter("line_to", to)
 		mat.set_shader_parameter("lines", from.size())
-		if plan.has("display"): mat.set_shader_parameter("panel_corner", _screen(plan.display))
+		if plan.has("display"):
+			mat.set_shader_parameter("panel_corner", _screen(plan.display))
+			mat.set_shader_parameter("panel_back", plan.display.get("bounce", 0.0))
 
 
 ## Tell any material that uses interior/windows.gdshaderinc which panes let
@@ -91,6 +93,11 @@ func daylight(sky: Vector3, sun: Vector3, toward: Vector3, shining: bool, ground
 		mat.set_shader_parameter("skylight", sky)
 		mat.set_shader_parameter("sunlight", sun)
 		mat.set_shader_parameter("sun", Vector4(toward.x, toward.y, toward.z, 1.0 if shining else 0.0))
+
+
+## What the town throws in by night, on a card outside: its windows, signs and glowing sky.
+func nightlight(town: Vector3) -> void:
+	for mat in materials: mat.set_shader_parameter("nightlight", town)
 
 
 ## How far the eye has opened to the cabin, 1 for not at all, and how much

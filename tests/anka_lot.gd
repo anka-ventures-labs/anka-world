@@ -78,6 +78,7 @@ func _initialize():
 	standing(all)
 	beside()
 	highway()
+	forms()
 	again()
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
@@ -93,13 +94,34 @@ func light_copies() -> void:
 		check(distant.add(folder), "no copy of " + folder)
 		var mesh: ArrayMesh = distant.models[folder].node.multimesh.mesh
 		var box := mesh.get_aabb()
-		var size: Array = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json"))).get("size", [box.size.x, box.size.y, box.size.z])
-		check(box.size.z > 3.0 and box.size.z < 6.0 and absf(box.position.y) < 0.06, "%s stands wrong: %s" % [folder, box])
+		var size: Array = Distant.Folder.sheet(folder).get("size", [box.size.z, box.size.x, box.size.y])
+		check(box.size.z > 3.0 and box.size.z < 19.0 and absf(box.position.y) < 0.06, "%s stands wrong: %s" % [folder, box])
+		# Mirrors on arms may reach out before a bus.
+		check(size.size() == 3 and box.size.z > size[0] - 0.1 and box.size.z < size[0] + (0.4 if size[0] > 6.0 else 0.1), "%s has a copy of another length: %.2f, not %s" % [folder, box.size.z, size])
 		check(size.size() == 3 and mesh.surface_get_array_index_len(0) / 3 < 16000, "%s is no light copy: %d triangles" % [folder, mesh.surface_get_array_index_len(0) / 3])
 	for turn in 2:
 		distant.begin()
 		for i in 30 - turn * 20: distant.put(folders[0], Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0, 0)), Color("#804020"))
 		distant.finish()
+	# Whoever puts a light copy need not think of its shadow, and each has one: from the copy that only throws, never from the one that is seen as well.
+	for folder in distant.models:
+		var one: Dictionary = distant.models[folder]
+		check(one.shade.multimesh.visible_instance_count == one.node.multimesh.visible_instance_count and one.shade.visible, "a light copy without a shadow")
+		check(one.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and one.shade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "a light copy with two")
+	# A hull is as large as what it stands for, and costs next to nothing.
+	for folder in distant.models:
+		var whole_: AABB = distant.models[folder].node.multimesh.mesh.get_aabb()
+		var hull: ArrayMesh = distant.models[folder].plain.multimesh.mesh
+		var off := (hull.get_aabb().position - whole_.position).abs() + (hull.get_aabb().end - whole_.end).abs()
+		check(maxf(off.x, maxf(off.y, off.z)) < 0.12 and hull.surface_get_array_len(0) / 3 < 160, "the hull of %s is off by %s, with %d triangles" % [folder, off, hull.surface_get_array_len(0) / 3])
+	distant.begin()
+	distant.put(folders[0], Transform3D(), Color.WHITE, 0, {}, false)
+	distant.throw(folders[1], Transform3D())
+	distant.finish()
+	check(distant.models[folders[0]].shade.multimesh.visible_instance_count == 0 and distant.models[folders[1]].shade.multimesh.visible_instance_count == 1 and distant.models[folders[1]].node.multimesh.visible_instance_count == 0, "a whole one borrows no shadow, or one too far off has one")
+	distant.begin()
+	for i in 10: distant.put(folders[0], Transform3D(), Color.WHITE)
+	distant.finish()
 	check(distant.models[folders[0]].node.multimesh.visible_instance_count == 10 and distant.models[folders[1]].node.multimesh.visible_instance_count == 0, "how many are drawn")
 
 
@@ -111,16 +133,30 @@ func standing(rows: Array) -> void:
 	cars.whole = 3
 	cars.near = 12.0
 	cars.setup(rows, kinds)
+	# The light ones, both the richer copy a few steps away and the lightest beyond. Or their shadows.
 	var drawn := func(shades := false) -> int:
-		return cars.distant.models.keys().filter(func(name): return name.ends_with(" shade") == shades).reduce(func(sum, name): return sum + cars.distant.models[name].node.multimesh.visible_instance_count, 0)
+		var nodes := ["shade", "plain"] if shades else ["node", "mid"]
+		return cars.distant.models.values().reduce(func(sum, model): return sum + nodes.reduce(func(n, name): return n + (model[name].multimesh.visible_instance_count if model[name] else 0), 0), 0)
+	# Where each stands that is drawn, whole or light: as many places as cars, so none is there twice while another is missing.
+	var places := func() -> int:
+		var out := {}
+		for i in cars.shown: out[cars.cars[i].at.origin.snappedf(0.01)] = true
+		for model in cars.distant.models.values():
+			for list in ["rows", "mids"]:
+				for row in model.kept[list] + model[list]: out[row[0].origin.snappedf(0.01)] = true
+		return out.size()
+	var richer := 0
 	for turn in [[Vector3(200, 1.6, 4), 0], [Vector3(3, 1.6, 10), 3], [Vector3(36, 1.6, 10), 3], [Vector3(200, 1.6, 4), 0]]:
 		for i in 5:
 			var before: int = cars.shown.size()
 			cars.sync(turn[0])
-			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
-			check(drawn.call(true) == cars.shown.size(), "%d shadows for %d whole cars" % [drawn.call(true), cars.shown.size()])
+			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size() and places.call() == rows.size(), "a car is drawn twice, or not at all")
+			for model in cars.distant.models.values(): richer += model.kept.mids.size() + model.mids.size()
+			check(drawn.call(true) == rows.size(), "%d shadows for %d cars, %d of them whole" % [drawn.call(true), rows.size(), cars.shown.size()])
 		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
+		check(drawn.call(true) == rows.size(), "each throws one shadow")
 		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
+	check(richer > 0, "nobody a few steps away is the richer copy")
 	for row in cars.cars:
 		var at: Vector3 = row.body.origin
 		check(cars.blocked(at, 0.2) and not cars.blocked(at + Vector3(0.05, 0, 0), 0.2, at), "a parked car is solid, but lets go")
@@ -200,9 +236,10 @@ func highway() -> void:
 	cars.draw({"plates": [ImageTexture.create_from_image(Image.create(8, 4, false, Image.FORMAT_RGB8))]})
 	check(cars.cars.all(func(car): return car.plate != null), "plates that came later")
 	var drawn := func(simple: bool) -> int:
+		# Those beyond `plain` have no number.
 		var sum := 0
-		for folder in cars.distant.models:
-			if folder.ends_with(" plain") == simple and not folder.ends_with(" shade"): sum += cars.distant.models[folder].node.multimesh.visible_instance_count
+		for one in cars.distant._held.values():
+			if not one.rows.is_empty() or not one.mids.is_empty(): sum += int(one.signs.is_empty() == simple)
 		return sum
 	for x in [-800.0, 0.0, 500.0]:
 		var eye := Vector3(x, 1.5, 0)
@@ -212,6 +249,13 @@ func highway() -> void:
 				var away: float = car.body.origin.distance_to(eye)
 				return away > low and away <= high).size()
 		check(drawn.call(false) == far.call(-1.0, 90.0) and drawn.call(true) == far.call(90.0, 200.0), "%d near and %d far at %.0f" % [drawn.call(false), drawn.call(true), x])
+		# Nobody floats, however far off: past some steps with the shadow of a hull.
+		var shadows: int = cars.distant.models.values().reduce(func(sum, model): return sum + model.shade.multimesh.visible_instance_count + model.plain.multimesh.visible_instance_count, 0)
+		check(shadows == drawn.call(false) + drawn.call(true), "%d shadows for %d cars" % [shadows, drawn.call(false) + drawn.call(true)])
+		# On the way only those are written that come, go or change their form.
+		cars.sync(eye + Vector3(13, 0, 0))
+		check(cars.distant.written < 90, "%d written for 13 m on the way" % cars.distant.written)
+		cars.sync(eye)
 	# Somebody who finds himself in the gap between two of them, closer to both than he could have come, walks out along their sides.
 	var tight := Parked.new()
 	root.add_child(tight)
@@ -243,13 +287,21 @@ func highway() -> void:
 	check(drawn.call(false) + drawn.call(true) == before, "put out anew at every step")
 	cars.sync(Vector3(513, 1.5, 0))
 	check(drawn.call(true) == 0 and drawn.call(false) < before, "never put out again")
-	for kind in kinds:
-		var fine: Mesh = cars.distant.models[kind.folder].node.multimesh.mesh
-		var plain: Mesh = cars.distant.models[kind.folder + " plain"].node.multimesh.mesh
-		var few: float = float(plain.surface_get_array_index_len(0)) / fine.surface_get_array_index_len(0)
-		check(few < 0.35, "%s is hardly simpler far off: %.2f" % [kind.folder, few])
-		check(plain.get_aabb().size.distance_to(fine.get_aabb().size) < 0.25, "%s is of another size far off" % kind.folder)
 	cars.queue_free()
+
+
+# The words of the first version still say the same: FINE, PLAIN and SHADE in the place of other colours.
+func forms() -> void:
+	var folder: String = "res://assets/cars/" + DirAccess.get_directories_at("res://assets/cars")[0]
+	var one := Parked.Distant.new()
+	root.add_child(one)
+	one.add(folder)
+	one.begin()
+	for how in [Parked.Distant.FINE, Parked.Distant.PLAIN, Parked.Distant.SHADE]: one.put(folder, Transform3D(Basis(), Vector3(how, 0, 0)), Color.RED, 0, how)
+	one.finish()
+	var model: Dictionary = one.models[folder]
+	check(model.rows.size() == 2 and model.thrown.size() == 2 and model.hulls.size() == 1, "fine, plain and only a shadow: %s" % [[model.rows.size(), model.thrown.size(), model.hulls.size()]])
+	one.free()
 
 
 # Read without a picture, drawn, and opened again: nothing is left of the first.

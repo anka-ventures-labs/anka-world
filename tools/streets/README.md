@@ -11,7 +11,12 @@ echo '{"side": "right"}' > ../sources/map/rules.json
 python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/rules.json
 ```
 
-The starter's game stands in that town as soon as `game/data/town` exists. `addons/anka_world/streets/README.md` shows, walks and drives it.
+The starter's game stands in that town as soon as `game/data/town` exists. If `game/data/place.json` names a `finish`, as that of a new place does,
+the town is dressed at once: [tools/finish](../finish/README.md), which also needs opencv and scipy. A town built anywhere else stays bare. `addons/anka_world/streets/README.md` shows, walks and drives it.
+
+Where OpenStreetMap has streets but few houses, or Overpass cannot be reached, `python3 -m tools.streets.overture` takes the same words as `fetch` and
+brings the [Overture](https://docs.overturemaps.org/) edition from an open bucket, with outlines by Google and Microsoft where OpenStreetMap has none (needs pyarrow).
+It has no lane counts, turn bans or pavement tags. In a quarter of Hanoi it had 5,845 buildings of which OpenStreetMap knew 1,759.
 
 Keep `sources/map` with the place, `map.osm` included. The map changes every day, and a place must be able to be built again from what it
 was built from. The same input gives the same files. The town gets a folder of its own: `build` refuses one that holds something else,
@@ -39,6 +44,11 @@ corrections, by the name that the map gives the thing:
 }
 ```
 
+In Africa, Latin America, South and South-East Asia `python3 -m tools.streets.raster ../sources/map changes.json [known.json]` estimates heights from Google's
+height raster (needs rasterio and pyproj) and compares them with every height that the map knows: in a quarter of Hanoi right in the middle, half or 1.6 times the truth for one in
+five. Good for a skyline, not for a house that somebody stands in front of. It names what is too tall for the raster, which stops near 100 m. Outlines under 60 m2 that take their height from a taller neighbour, or that would be over three times as high as wide, get 3 m and a `height:why`. `heights_estimated` in the
+report counts them apart from what is known.
+
 Two more correct where a building is: `"shift": {"way/12": [5.0, -1.5]}` moves a whole outline so many metres east and south, and `"outlines": {"way/13": [[lon, lat], ...]}` draws it anew.
 `aside` is the same as `shift`, written by `straighten.py` for a house that it took out of a road. Neighbours that share a wall go together if both are moved by as much, and a fence at a corner stays.
 Both are for outlines, not for roads. An older file that has corners of houses in `move` goes on working; once one of those houses gets a `shift`, run `straighten.py` again. Shift all outlines of a relation, not one.
@@ -56,10 +66,11 @@ everybody is better corrected in OpenStreetMap itself.
 | `width` on a street | Kerb to kerb, all lanes and parking together |
 | `sidewalk:left:width`, `:right:`, `:both:` | The pavement alone |
 | `height`, or `building:levels` | To the roof's edge, in metres, or storeys of `storey` metres |
+| `area:highway` on an outline | Asphalt beyond the width of the street: a bay, the drive before a hotel, an odd junction. No lane leads there |
 | `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both`, `motorcar`, `motorcycle`, `access`, turn restrictions | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
 
 `rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how
-round a corner is. A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
+round a corner is, and `plots`: tags of outlines that are the ground of a school, a temple and so on, for [tools/grounds](../grounds/README.md). A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
 
 ## Ground that is not level
 
@@ -102,7 +113,7 @@ python3 -m tools.streets.gallery PLAN.json MAP_FOLDER TOWN OUT      # OUT is one
 
 | File | Holds |
 | --- | --- |
-| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, and who made the map |
+| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, who made the map, and a mark of the tools that built it (`stamp.py`) |
 | `s_X_Z.glb.bin` | One section of 64 m, one mesh for each finish: `road`, `pavement`, `path`, `kerb`, `line_centre`, `zebra`, `wall`, `roof`, `grass`, `water`, `ground` and so on. The layout is in metres |
 | `levels.bin`, `walls.bin` | What every square decimetre is, and the outer walls, for feet |
 | `network.json` | Lanes and turns with direction, width, speed, right of way, phase of the lights, and which turns cross |

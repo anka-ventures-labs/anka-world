@@ -1,0 +1,37 @@
+{
+ "Neptune Grey": {
+  "pigment": "#5a5f66",
+  "metal": 0.55,
+  "flake": 0.5
+ },
+ "Jet Black": {
+  "pigment": "#0b0c0e",
+  "metal": 0.05,
+  "flake": 0.25
+ },
+ "Infinity Blanc": {
+  "pigment": "#e3e4e3",
+  "metal": 0.02,
+  "flake": 0.2
+ },
+ "Solar Ruby": {
+  "pigment": "#8f0d16",
+  "metal": 0.45,
+  "flake": 0.5
+ },
+ "Zenith Grey": {
+  "pigment": "#4b4d4e",
+  "metal": 0.45,
+  "flake": 0.5
+ },
+ "Urban Mint": {
+  "pigment": "#8c917e",
+  "metal": 0.35,
+  "flake": 0.45
+ },
+ "VinFast Blue": {
+  "pigment": "#0c4a90",
+  "metal": 0.5,
+  "flake": 0.55
+ }
+}

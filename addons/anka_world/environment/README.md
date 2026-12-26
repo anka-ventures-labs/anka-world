@@ -102,6 +102,11 @@ vertex tint, roughness, metallic, specular, additive emission colour, normal
 map, world triplanar, alpha scissor, back or no culling, mipmapped linear or
 anisotropic filtering.
 
+## A whole town that stands still
+
+`still.gd` gives the same shaders one map that `tools/finish` worked out beforehand for all of a town: sky share, height of what stands there, ground. Nothing is drawn at
+run time and nothing has to settle. It counts four tenths of what is hidden as thrown back by walls, and tells the shaders that a wall takes half of the sky from the ground at its foot and not from itself (`anka_field_foot`). It knows no shade of a moving sun under trees, and a tree that is planted later is not in it. Bind one of the two, not both.
+
 ## Profile
 
 | Key | Default | Meaning |

@@ -19,12 +19,14 @@ const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
 
 const SOLID := "parked beside the road "
+# How one is drawn, HULL more with the shadow of its hull.
+enum {NOWHERE, WHOLE, NEAR, MID, FAR, HULL = 10}
 
 ## Up close a light copy looks crumpled. Whole cars have up to 600 000 triangles and cost some tenths of a millisecond each on an M2 Mac mini, so this many are whole at once, and none
 ## further off than `near`. Whoever drives by does not see the difference beyond a few metres: make it less then.
 var near := 26.0
 var whole := 10
-## How far off they are drawn at all, and from where on with a tenth of the triangles.
+## How far off they are drawn at all, and from where on without their numbers.
 var reach := INF
 var plain := 90.0
 ## {"body": the middle of what it takes up, "half": of that, across and along, "at": the middle of its axles, "folder", "paint", "plate", "plate_size", "sheet"}
@@ -32,6 +34,9 @@ var cars: Array = []
 var distant: Distant
 var shown := {}
 var _drawn: Array = [null]
+var _mid := {}
+# How each was last put out. Those that stay as they are are not written again.
+var _form := []
 # From where the light copies were last put out, and who stands in which square of the ground.
 var _seen := Vector3.INF
 var _squares := {}
@@ -69,12 +74,14 @@ func place(rows: Array, kinds: Array, plates := {}) -> void:
 	cars.clear()
 	_squares.clear()
 	shown.clear()
+	_mid.clear()
+	_form.clear()
 	_kept.clear()
 	_plates = plates
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var kind: Dictionary = kinds[row.model]
-		if not FileAccess.file_exists(kind.folder.path_join("far.glb.bin")):
+		if Car.Folder.wrong(kind.folder) != "" or not FileAccess.file_exists(Car.Folder.files(kind.folder, "far.glb.bin")[0]):
 			push_error("No light copy of " + kind.folder)
 			continue
 		var sheet: Dictionary = Car.sheet_of(kind.folder)
@@ -102,6 +109,8 @@ static func _square(at: Vector3) -> Vector2i:
 func draw(plates := _plates) -> void:
 	for child in get_children(): child.queue_free()
 	shown.clear()
+	_mid.clear()
+	_form = cars.map(func(_car): return -1)
 	_drawn = [null]
 	distant = Distant.new()
 	add_child(distant)
@@ -160,6 +169,9 @@ func sync(eye: Vector3) -> void:
 	var by := minf(near, reach)
 	for i in cars.size():
 		var away: float = cars[i].body.origin.distance_to(eye)
+		# Those a few steps away are their richer copy, where there is one.
+		if away < near * (1.8 if _mid.has(i) else 1.6): _mid[i] = true
+		else: _mid.erase(i)
 		if away > minf(by * 1.2, reach): continue
 		# One that is whole stays so a little longer, or it would flicker at the edge.
 		if away < by * (1.2 if shown.has(i) else 1.0): close.append([away * (0.85 if shown.has(i) else 1.0), i])
@@ -173,25 +185,40 @@ func sync(eye: Vector3) -> void:
 		if shown.has(i): continue
 		shown[i] = _bring(cars[i])
 		break
-	var now := shown.keys()
+	var now := [shown.keys(), _mid.keys()]
 	# What is far off changes little on the way.
 	if now == _drawn and _seen.distance_to(eye) < 12.0: return
 	_drawn = now
 	_seen = eye
 	distant.begin()
 	for i in cars.size():
-		var row: Dictionary = cars[i]
-		if shown.has(i):
-			distant.put(row.folder, row.at, Color.BLACK, 0, Distant.SHADE)
-			continue
-		var away: float = row.body.origin.distance_to(eye)
-		if away > reach: continue
-		distant.put(row.folder, row.at, Color(row.paint), 0, Distant.PLAIN if away > plain else Distant.FINE)
-		if row.plate == null or away > plain: continue
-		for plate in row.sheet.get("plates", []):
-			var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))
-			distant.sign_(row.at * there.translated_local(Vector3(0, 0, 0.012)), row.plate_size, row.plate)
+		var away: float = cars[i].body.origin.distance_to(eye)
+		var form := WHOLE if shown.has(i) else NOWHERE if away > reach else FAR if away > plain else MID if _mid.has(i) else NEAR
+		# Past some steps nobody can tell the shadow of its hull from its own.
+		if form in [NEAR, MID] and away > 45.0: form += HULL
+		if form == _form[i]: continue
+		_form[i] = form
+		if form == NOWHERE: distant.let(i)
+		else:
+			distant.hold(cars[i].folder, i)
+			_put(cars[i], form)
+			distant.done()
 	distant.finish()
+
+
+func _put(row: Dictionary, form: int) -> void:
+	# The shadow of a whole one is that of its copy, which has a tenth of the triangles or fewer.
+	if form == WHOLE:
+		distant.throw(row.folder, row.at)
+		return
+	if form == FAR:
+		distant.put(row.folder, row.at, Color(row.paint), 0, Distant.PLAIN)
+		return
+	distant.put(row.folder, row.at, Color(row.paint), 0, {}, true, form >= HULL, form % HULL == MID)
+	if row.plate == null: return
+	for plate in row.sheet.get("plates", []):
+		var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))
+		distant.sign_(row.at * there.translated_local(Vector3(0, 0, 0.012)), row.plate_size, row.plate)
 
 
 ## Whether a circle of `r` runs into one of them. Who is too near already may go away, but nobody comes nearer: `before` is where it was.
@@ -229,6 +256,7 @@ func _bring(row: Dictionary) -> Car:
 	var how := {"pigment": row.paint, "throws": false, "probe": false}
 	if row.plate != null: how.merge({"plate": row.plate, "plate_size": row.plate_size})
 	car.open(row.folder, how)
+	Car.Surroundings.adopt(car, Car.Surroundings.LAYER | Car.Surroundings.OTHERS)
 	car.shadows(false)
 	car.transform = row.at
 	car.put(0.0)

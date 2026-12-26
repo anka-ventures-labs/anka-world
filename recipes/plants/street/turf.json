@@ -1,0 +1,5 @@
+{"wide": 0.26, "high": 0.06, "rows": [
+ {"scan": "grass_bermuda_01", "tufts": 13, "size": [0.4, 0.75], "kinds": {"small_a": 2, "small_b": 2, "small_c": 2, "small_d": 3, "small_f": 2, "medium_d": 1, "flattened_a": 2}},
+ {"scan": "grass_bermuda_01", "tufts": 11, "size": [0.35, 0.65], "kinds": {"small_a": 3, "small_b": 3, "small_d": 1, "flattened_a": 2, "dead_a": 1.5, "dead_b": 1}},
+ {"scan": "grass_bermuda_01", "tufts": 9, "size": [0.35, 0.6], "kinds": {"small_a": 2, "dead_a": 3, "dead_b": 2, "flattened_a": 2}},
+ {"scan": "weed_plant_02", "tufts": 2, "size": [0.4, 0.6], "kinds": {"a": 1, "b": 1, "c": 1, "d": 1, "e": 1}}]}

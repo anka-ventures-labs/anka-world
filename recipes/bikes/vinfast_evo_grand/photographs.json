@@ -1,0 +1,128 @@
+[
+ {
+  "id": "d_right",
+  "title": "Owner's manual of the Evo Grand, ESPCNE2BOL004-01, page 18 of the file: line drawing from the right",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCNE2BOL004-01-EVO_GRAND_ESPC_BOL_OWNER_MANUAL.pdf",
+  "used": "heights and lengths of everything, wheels, arm, lamps, footrests; outline",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "d_left",
+  "title": "Same manual, page 17 of the file: line drawing from the left",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCNE2BOL004-01-EVO_GRAND_ESPC_BOL_OWNER_MANUAL.pdf",
+  "used": "brake, front wheel, stands, rear wheel; outline",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "d_front",
+  "title": "Same manual, page 16 of the file, upper drawing: from the front, down to the shield's badge",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCNE2BOL004-01-EVO_GRAND_ESPC_BOL_OWNER_MANUAL.pdf",
+  "used": "widths of cowl, headlamp, lamps in the shield, shield, top plate, badge; outline",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "d_rider",
+  "title": "Same manual, page 16 of the file, lower drawing: from the rider's place, looking down",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCNE2BOL004-01-EVO_GRAND_ESPC_BOL_OWNER_MANUAL.pdf",
+  "used": "dash, switches, mirrors, hook: widths only",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "cream",
+  "title": "First page of the leaflet of sizes, July 2025: the sand-coloured one, from the front left, 1540 x 1300 cut out",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "used": "camera, lines, seams of the seat, lettering and dots on the left",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "olive",
+  "title": "Same page: the olive one",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "used": "looked at",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "logo",
+  "title": "Same page: the lettering EVO GRAND and its dots, drawn as lines",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "used": "outlines of the lettering, places of the dots: measured/logo.json",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "quarter",
+  "title": "Brochure of July 2025, page 2: the black one, from the front left",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw671c2ce9/Document/Vinfast_EvoGrand_Brochure_FA_2025-07.pdf",
+  "used": "camera, corners; names and dots of the paints",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "behind",
+  "title": "Sand-coloured one from behind on the left, studio picture in a news item of 24 July 2025",
+  "author": "VinFast, in Thanh Nien",
+  "licence": "All rights reserved. Measured only, in no file here",
+  "page": "https://thanhnien.vn/vinfast-tung-xe-may-dien-moi-gia-tu-18-trieu-pin-sac-roi-di-chuyen-262-km-185250724112211701.htm",
+  "used": "camera, rear lamp, tail, plate holder, colours of cowl and switches",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "lavender",
+  "title": "Lavender one from the left, same news item",
+  "author": "VinFast, in Thanh Nien",
+  "licence": "All rights reserved. Looked at only, in no file here",
+  "page": "https://thanhnien.vn/vinfast-tung-xe-may-dien-moi-gia-tu-18-trieu-pin-sac-roi-di-chuyen-262-km-185250724112211701.htm",
+  "used": "colour",
+  "model": "Evo Grand Lite, 2025"
+ },
+ {
+  "id": "fair",
+  "title": "Two pictures of an olive and a sand-coloured one at a fair, news item of 18 September 2025",
+  "author": "Thanh Nien",
+  "licence": "All rights reserved. Looked at only, in no file here",
+  "page": "https://thanhnien.vn/mua-xe-may-dien-thao-pin-sac-chon-vinfast-evo-grand-lite-hay-honda-icon-e-185250918092053431.htm",
+  "used": "how round the shield is, that the plate on it is gloss black, front lamps, fork",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "street1",
+  "title": "Newone - olive green VinFast Evo Grand 01.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_olive_green_VinFast_Evo_Grand_01.jpg",
+  "used": "camera, lines, edge of the bulge, lettering and dots on the right, key, inside of the shield",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "street2",
+  "title": "Newone - olive green VinFast Evo Grand 02.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_olive_green_VinFast_Evo_Grand_02.jpg",
+  "used": "camera, lines",
+  "model": "Evo Grand, 2025"
+ },
+ {
+  "id": "limited",
+  "title": "Owner's manual of the Evo Grand Limited, ESPCMF1BOL002-2, page 22 of the file: grey picture from behind",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMF1BOL002-2_EVO_GRAND_LIMITED_ESPC_BOL_OWNER_MANUAL.pdf",
+  "used": "looked at: two lamps in one behind the red glass, seam down the tail",
+  "model": "Evo Grand Limited"
+ }
+]

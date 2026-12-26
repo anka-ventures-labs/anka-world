@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "id": "vinfast_vfe34_taxi",
+ "base": "vinfast_vfe34",
+ "without": [
+  "caps_paint",
+  "frames_black"
+ ],
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#0a9ea8",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "decal": {
+   "kind": "trim",
+   "pigment": "#e6e6e2",
+   "rough": 0.45,
+   "metal": 0.0
+  },
+  "signal": {
+   "kind": "trim",
+   "pigment": "#c9742c",
+   "rough": 0.45,
+   "metal": 0.0
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0.0,
+    0.545,
+    -2.1459
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0.0,
+    0.575,
+    2.1246
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "paints": {
+  "Xanh SM taxi": {
+   "pigment": "#0a9ea8",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "cyan, faded": {
+   "pigment": "#1f9ea6",
+   "metal": 0.1,
+   "flake": 0.3
+  }
+ },
+ "share": 6.0,
+ "credit": "VinFast VF e34 as a taxi, measured from photographs and VinFast's drawings for Atum World. The name and the shape are VinFast's, github.com/anka-ventures-labs/atum-world"
+}

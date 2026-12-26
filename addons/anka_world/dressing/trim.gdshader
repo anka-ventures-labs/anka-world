@@ -9,6 +9,8 @@ uniform float rough : hint_range(0, 1) = .6;
 uniform float stipple : hint_range(0, 1);
 // As in paint.gdshader.
 uniform bool lined;
+// Light of a lamp over it that is too small to be one of the scene's, such as in a bus by night: how light a white card is there.
+uniform vec3 lamplight;
 varying vec3 at;
 
 float height(vec2 p) {
@@ -40,8 +42,10 @@ void fragment() {
 	SPECULAR = .5 * open;
 	AO = open;
 	AO_LIGHT_AFFECT = .35;
+	EMISSION = pigment * lamplight * open;
 	if (lined && !FRONT_FACING) {
 		ALBEDO = vec3(.004);
 		METALLIC = SPECULAR = 0.;
+		EMISSION = vec3(0.);
 	}
 }

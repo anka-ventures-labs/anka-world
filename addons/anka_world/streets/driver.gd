@@ -23,11 +23,10 @@ const Underfoot := preload("../underfoot.gd")
 const Contact := preload("../vehicles/contact.gd")
 const Drive := preload("../vehicles/drive.gd")
 const Traffic := preload("traffic.gd")
-# Seconds without getting anywhere, with the pedal down and by itself.
+# Seconds without getting anywhere, with the pedal down.
 const HELD := 2.6
 # How much farther from a place than the nearest lane the other side of the street may be, in metres.
 const ACROSS := 6.0
-const QUEUED := 45.0
 
 ## footing.gd, or whatever answers to WHEELS in underfoot.gd.
 var ground:
@@ -35,6 +34,8 @@ var ground:
 		ground = on
 		Underfoot.check(on, Underfoot.WHEELS)
 var traffic: Traffic
+## The same while it drives itself. Longer than the longest queue of the place, or it will be lifted out of an honest one.
+var queued := 45.0
 var drive: Drive
 var kind := {}
 ## True: what goes into a wall or a car is gone at once, by the weights of both, and it bounces back a little. False: it is made for driving on, and loses a quarter at most.
@@ -247,7 +248,7 @@ func _ride_along(dt: float) -> void:
 	var went := (pose.origin - was.origin).length()
 	if went > 0.001: wheel_angle = lerpf(wheel_angle, atan(clampf(turned / went, -0.25, 0.25) * drive.car.axle) * (1.0 if went * me.v >= 0.0 else -1.0), 1.0 - exp(-10.0 * dt))
 	if me.loose:
-		_watch(dt, true, QUEUED)
+		_watch(dt, true, queued)
 		return
 	# Somebody may be standing where it wanted to stop.
 	_waits = _waits + dt if me.lane == me.to and me.v < 0.05 else 0.0
@@ -256,7 +257,7 @@ func _ride_along(dt: float) -> void:
 		drive.stop()
 		arrived.emit()
 		return
-	_watch(dt, true, QUEUED)
+	_watch(dt, true, queued)
 
 
 # Whoever is in the way goes out of it. False if somebody is pinned.
@@ -435,11 +436,16 @@ func _lost(v: Dictionary) -> void:
 		stuck.emit()
 
 
-## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish.
-func rescue() -> void:
-	var to := goal if driving_itself() else Vector3.INF
+## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish. With `to` onto one that
+## leads there, and off: for when go() said that no lane near it does.
+func rescue(to := Vector3.INF) -> void:
 	var asks := {"kind": kind}
-	if driving_itself(): asks.merge({"to": me.to, "to_s": me.to_s})
+	if to == Vector3.INF and driving_itself():
+		to = goal
+		asks.merge({"to": me.to, "to_s": me.to_s})
+	elif to != Vector3.INF:
+		var ends := _ends(to)
+		if ends: asks.merge({"to": ends[0].lane, "to_s": ends[0].s})
 	var tries := _rescues + 1
 	release()
 	var net := traffic.net
@@ -478,7 +484,7 @@ func stand(dt: float) -> Transform3D:
 		var high := Underfoot.elsewhere(ground, pose.origin.x, pose.origin.z)
 		_drawn = Transform3D(_drawn.basis, Vector3(pose.origin.x, _drawn.origin.y if is_nan(high) else high, pose.origin.z))
 		return _drawn
-	var now: Transform3D = Underfoot.ride(ground, pose, kind.axles, kind.width)
+	var now: Transform3D = Underfoot.stand(ground, pose, kind)
 	var share := 1.0 if _fresh else 1.0 - exp(-18.0 * dt)
 	_fresh = false
 	var up := _drawn.basis.y.lerp(now.basis.y, share).normalized()

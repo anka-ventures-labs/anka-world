@@ -1,0 +1,128 @@
+[
+ {
+  "id": "d_front",
+  "title": "Owner's manual of the Vento S (2022), page 16: line drawing from the front, down to the lamps in the shield",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/vento-s-2022.pdf",
+  "used": "widths of cowl, headlamp, shield, lamps; outline",
+  "model": "Vento S, 2022"
+ },
+ {
+  "id": "d_rider",
+  "title": "Owner's manual of the Vento S (2022), page 17: line drawing from the rider's place, looking down",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/vento-s-2022.pdf",
+  "used": "dash, switches, lock, doors: looked at",
+  "model": "Vento S, 2022"
+ },
+ {
+  "id": "d_left",
+  "title": "Owner's manual of the Vento S (2022), page 18: line drawing from the left",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/vento-s-2022.pdf",
+  "used": "motor, wheels, stands; outline",
+  "model": "Vento S, 2022"
+ },
+ {
+  "id": "d_right",
+  "title": "Owner's manual of the Vento S (2022), page 19: line drawing from the right",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://static-cms-prod.vinfastauto.com/vento-s-2022.pdf",
+  "used": "heights and lengths of everything; outline",
+  "model": "Vento S, 2022"
+ },
+ {
+  "id": "b_left",
+  "title": "Vento brochure, page 2: a yellow one from the left, 1382 x 1036",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwb754744c/Document/Brochure_Vento.pdf",
+  "used": "camera, creases of the flank, colour",
+  "model": "Vento, 2021"
+ },
+ {
+  "id": "b_white",
+  "title": "Same brochure, page 1: a white one with a red seat from the front right",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwb754744c/Document/Brochure_Vento.pdf",
+  "used": "camera, corners, colours",
+  "model": "Vento, 2021"
+ },
+ {
+  "id": "b_tail",
+  "title": "Same brochure, page 2: rear lamp of a jade one",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwb754744c/Document/Brochure_Vento.pdf",
+  "used": "looked at: rear lamp, badge, handles",
+  "model": "Vento, 2021"
+ },
+ {
+  "id": "b_head",
+  "title": "Same brochure, page 2: headlamp of a jade one",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwb754744c/Document/Brochure_Vento.pdf",
+  "used": "looked at: headlamp",
+  "model": "Vento, 2021"
+ },
+ {
+  "id": "b_colours",
+  "title": "Same brochure, page 4: nine small pictures, one for each paint",
+  "author": "VinFast",
+  "licence": "Copyright VinFast. Measured only, in no file here",
+  "page": "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwb754744c/Document/Brochure_Vento.pdf",
+  "used": "colours",
+  "model": "Vento, 2021"
+ },
+ {
+  "id": "t01",
+  "title": "Newone - VinFast Vento Times City 01.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Vento_Times_City_01.jpg",
+  "used": "brake, looked at",
+  "model": "Vento, 2021; taken in February 2022"
+ },
+ {
+  "id": "t02",
+  "title": "Newone - VinFast Vento Times City 02.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Vento_Times_City_02.jpg",
+  "used": "arm on the right, looked at",
+  "model": "Vento, 2021; taken in February 2022"
+ },
+ {
+  "id": "t03",
+  "title": "Newone - VinFast Vento Times City 03.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Vento_Times_City_03.jpg",
+  "used": "camera, corners, seat's seam, stickers",
+  "model": "Vento, 2021; taken in February 2022"
+ },
+ {
+  "id": "t04",
+  "title": "Newone - VinFast Vento Times City 04.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Vento_Times_City_04.jpg",
+  "used": "sill and arm on the left, looked at",
+  "model": "Vento, 2021; taken in February 2022"
+ },
+ {
+  "id": "t05",
+  "title": "Newone - VinFast Vento Times City 05.jpg",
+  "author": "Newone",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinFast_Vento_Times_City_05.jpg",
+  "used": "camera, corners, motor, lettering",
+  "model": "Vento, 2021; taken in February 2022"
+ }
+]

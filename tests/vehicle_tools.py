@@ -11,11 +11,14 @@ from pathlib import Path
 
 import numpy as np
 import shapely.geometry as sg
+from scipy import interpolate, ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from vehicles import blend, carve, crease, pack, panels, photos, shapes, skim, tuck, upholstery, wheels
 from vehicles import far as light_copy
-from vehicles import blend, carve, pack, panels, photos, shapes, tuck, upholstery, wheels
 from vehicles.sheet import Sheet
+
+from made import ball as ball_of
 
 rng = np.random.default_rng(7)
 
@@ -328,27 +331,323 @@ with tempfile.TemporaryDirectory() as folder:
         )
     else:
         print("SKIP traced shade: Blender is not installed")
+# A bent panel with a fold of 20 degrees that runs across it in a curve, thinned: beside the fold each side still mirrors as it did, and the panel is far lighter than it was.
+z_, x_ = np.linspace(0, 1.2, 101), np.r_[np.linspace(-0.4, -0.012, 34), np.linspace(-0.0095, 0.0095, 9), np.linspace(0.012, 0.4, 34)]
+lean_ = lambda d: -np.tan(np.radians(10) * np.clip(d / 0.004, -1, 1) + 0.02 * d)  # how it falls away from the fold, d metres beside it
+run_ = lambda z: 0.05 * np.sin(4 * z)
+def true_(x, z):
+    d = x - run_(z)
+    return shapes.nrm(np.stack([-lean_(d), np.ones_like(d), lean_(d) * 0.2 * np.cos(4 * z) + 0.16 * z], -1))
+fine_ = np.linspace(-0.5, 0.5, 20001)
+deep_ = np.concatenate([[0], np.cumsum((lean_(fine_)[1:] + lean_(fine_)[:-1]) / 2 * np.diff(fine_))])
+X_, Z_ = (q.ravel() for q in np.meshgrid(x_, z_, indexing="ij"))
+X_ = X_ + run_(Z_)
+g_ = np.arange(len(z_) * len(x_)).reshape(len(x_), len(z_))
+fold_ = (np.stack([X_, np.interp(X_ - run_(Z_), fine_, deep_) - 0.08 * Z_**2, Z_], -1), true_(X_, Z_),
+         np.concatenate([np.stack([g_[:-1, :-1], g_[:-1, 1:], g_[1:, 1:]], -1).reshape(-1, 3), np.stack([g_[:-1, :-1], g_[1:, 1:], g_[1:, :-1]], -1).reshape(-1, 3)]))  # fmt: skip
+assert wound(*fold_) == 1
+off_ = {}
+with tempfile.TemporaryDirectory() as tmp:
+    for name, how in (("before", dict(error={"paint": 0.0003}, turn={"paint": 0.025})), ("now", dict(mirrors=("paint",)))):
+        flat_open, pack.openness = pack.openness, lambda raw, *a, **k: {}
+        with contextlib.redirect_stdout(io.StringIO()): pack.write({("body", "paint"): [fold_]}, str(Path(tmp) / name), tmp=str(Path(tmp) / "bake"), **how)
+        pack.openness = flat_open
+        _, _, v, n, f, _ = next(light_copy.rows(Path(tmp) / name))
+        w = rng.dirichlet((1, 1, 1), 30)
+        at, drawn = np.einsum("ki,tij->tkj", w, v[f]).reshape(-1, 3), shapes.nrm(np.einsum("ki,tij->tkj", w, n[f]).reshape(-1, 3))
+        beside_ = (np.abs(at[:, 0] - run_(at[:, 2])) > 0.012) & (np.abs(at[:, 0] - run_(at[:, 2])) < 0.05)
+        size_ = np.repeat(np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1), 30)
+        miss_ = np.degrees(np.linalg.norm(drawn - true_(at[:, 0], at[:, 2]), axis=1))[beside_]
+        o = np.argsort(miss_)
+        off_[name] = miss_[o][np.searchsorted(np.cumsum(size_[beside_][o]), 0.97 * size_[beside_].sum())], len(f)
+assert off_["now"][0] < 0.3 and off_["now"][1] < len(fold_[2]) / 3, off_
+print("     beside a fold, degrees off and triangles:", {k: (round(float(a), 2), b) for k, (a, b) in off_.items()})
 print("PASS packing and traced light")
-# A light copy for the distance: what is shut in goes, the outside stays where it is.
-def ball(radius, at, n=60):
-    a, b = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n), indexing="ij")
-    way = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
-    k = (np.arange(n - 1)[:, None] * 2 * n + np.arange(2 * n - 1)).ravel()
-    return way * radius + at, way, np.r_[np.c_[k, k + 1, k + 2 * n], np.c_[k + 1, k + 2 * n + 1, k + 2 * n]]
+# A roof known only by its edge and by its outline in three photographs from one side.
+roof = lambda x, z: 1.4 - 0.25 * x**2 - 0.12 * z**2 + 0.03 * np.sin(2 * z)
+half = Sheet(np.linspace(-1.5, 1.5, 8), np.linspace(0, 0.8, 5), lambda u, v: np.c_[v, 1.2 + 0 * u, u])
+z = np.linspace(-1.4, 1.4, 30)
+rim = np.c_[0 * z + 0.75, roof(0.75, z), z]
+g = np.stack(np.meshgrid(np.linspace(-0.8, 0.8, 300), np.linspace(-1.5, 1.5, 600)), -1).reshape(-1, 2)
+seen = []
+for at in ((-6, 1.1, 0.3), (-5, 1.2, -4), (-4, 1.0, 6)):
+    eye = photos.Camera.rough(at, (0, 1.2, 0), 1500, (1500, 1000))
+    q = eye.project(np.c_[g[:, 0], roof(*g.T), g[:, 1]])[0]
+    across = np.arange(q[:, 0].min() + 60, q[:, 0].max() - 60, 30)
+    seen.append(skim.planes(eye, [[x, q[np.abs(q[:, 0] - x) < 4, 1].min()] for x in across], (750, 900)))
+miss, past = skim.fit(half, rim, planes=seen, stiff=1e-2, centre=("v0",))
+ridge = half.P[(half.P[:, 0] < 0.02) & (np.abs(half.P[:, 2]) < 1.2)]
+off = np.abs(ridge[:, 1] - roof(ridge[:, 0], ridge[:, 2])).max()
+assert miss.max() < 0.004 and max(np.nanmax(np.abs(p)) for p in past) < 0.012 and off < 0.012, f"a ridge from outlines alone: {off:.3f}"
+print("PASS a sheet that touches outlines")
+
+# A door with one crease that dies away: smooth beside it, folded on it, and cut like any sheet.
+door = Sheet(np.linspace(0, 1, 6), np.linspace(0, 0.6, 5), lambda u, v: np.c_[0.9 - 0.1 * (v - 0.3) ** 2, v + 0.4, u], 160, 90)
+lay_ = panels.Flat(door)
+fold = crease.Creased(door, [dict(line=lay_.to(np.linspace(0.1, 0.9, 9), np.full(9, 0.3)), high=[0.008] * 7 + [0.004, 0], wide=(0.1, 0.2), sharp=0.002)])
 
 
+class Bulged(crease.Creased):
+    """As some recipes do: heights of its own, and its parent's __init__ never called."""
+
+    def __init__(self, sheet):
+        self.base, self.flat0 = sheet, crease.Flat(sheet)
+        self.grid()
+
+    def rise(self, p):
+        return np.full(len(p), 0.005)
+
+
+assert np.allclose(np.linalg.norm(Bulged(door).P - door.P, axis=-1), 0.005, atol=1e-6), "a surface derived from Creased stands where its own heights put it"
+u, v = np.full(5, 0.4), np.array([0.05, 0.295, 0.3, 0.305, 0.45])
+up = np.linalg.norm(fold.eval(u, v) - door.eval(u, v), axis=1)
+assert np.allclose(up[[0, 2, 4]], [0, 0.008, 0], atol=2e-4), up
+turn = lambda a, b: np.degrees(np.arccos((fold.frame(np.array([0.4]), np.array([a]))[2] * fold.frame(np.array([0.4]), np.array([b]))[2]).sum()))
+assert 11 < turn(0.293, 0.307) < 15 and turn(0.44, 0.454) < 0.5, "it turns on its line and nowhere else"
+u1, v1, d1 = fold.foot(fold.eval(u, v) + fold.frame(u, v)[2] * 0.004)
+assert np.abs(d1 - 0.004).max() < 2e-4
+m = panels.cut(fold, panels.Flat(fold), sg.box(0.05, 0.05, 0.6, 0.5), cell=0.02)
+wound(*m)
+few = panels.bare(fold, panels.Flat(fold), sg.box(0.05, 0.05, 0.6, 0.5), cell=0.2, step=0.15)
+wound(*few)
+assert len(few[2]) < 40 < len(m[2]) and np.abs(np.ptp(few[0], axis=0)[1:] - np.ptp(m[0], axis=0)[1:]).max() < 0.02, "a light copy of the same panel"
+print("PASS a crease on a sheet")
+
+# What a cabin is put together from.
+from vehicles import cabin
+
+for hand in (1, -1):
+    v, n, f = cabin.plate(cabin.rounded(0.2, 0.1, 0.02), lambda p, h: np.c_[p[:, 0] * hand, p[:, 1], np.reshape(h, -1) * np.ones(len(p))], 0.02, 0.004)
+    p = v - v.mean(0)
+    assert wound(v, n, f) > 0.99 and np.einsum("ij,ij->", p[f[:, 0]], np.cross(p[f[:, 1]], p[f[:, 2]])) > 0, "a slab has its outside out on either side of the car"
+place, along = cabin.cushion([(0, 0.5), (0.2, 0.52), (0.45, 0.55), (0.5, 0.45)], [(0, 0.25), (1, 0.25)], [(0, 0.15), (1, 0.15)], [(0, 0.04), (1, 0.04)], [(0, 0.03), (1, 0.03)], [(0, 0.01), (1, 0.01)], 1)
+q = place(np.array([(0, 0.2), (0.2, 0.2), (-0.2, 0.2), (0.3, 0.2)]))
+assert abs(q[0, 0]) < 1e-9 and q[1, 1] > q[0, 1] + 0.03 and np.allclose(q[1] * [-1, 1, 1], q[2]) and q[3, 1] < q[1, 1], f"a hollow middle, raised edges, the same on both sides, falling away outside: {q}"
+line = cabin.across([(-0.6, 1.0, -0.4), (0, 1.1, -0.5), (0.6, 1.0, -0.4)], np.linspace(-0.9, 0.9, 19))
+assert np.allclose(line[9], (0, 1.1, -0.5)) and np.allclose(line[0, 1:], (1.0, -0.4)) and line[:, 1].max() <= 1.1 + 1e-9, "a line across the car does not swing past its places"
 with tempfile.TemporaryDirectory() as folder:
-    lay_ = lambda part, finish, radius, at: (part, finish, *ball(radius, at), None, np.ones(7200, np.float32), None)
-    pack.glb([lay_("body", "paint", 0.8, (0, 1, 0)), lay_("body", "engine", 0.4, (0, 1, 0)), lay_("body", "cover", 0.95, (0, 1, 0)), lay_("ball", "trim", 0.1, (0, 0.1, 1.5))], str(Path(folder) / "body.glb.bin"))
-    looks = {"paint": {"kind": "paint"}, "engine": {"kind": "trim"}, "cover": {"kind": "glass", "lamp": True}, "trim": {"kind": "trim"}}
-    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks}))
-    with contextlib.redirect_stdout(io.StringIO()):
-        light_copy.main(folder, 3000)
-    left = {r[1]: r for r in light_copy.rows(Path(folder) / "far.glb.bin")}
-    assert set(left) == {"paint", "trim"}, f"what nobody sees is gone, and the clear cover: {set(left)}"
-    middle = left["paint"][2][left["paint"][4]].mean(1)
-    off = np.abs(np.linalg.norm(middle - (0, 1, 0), axis=1) - 0.8).max()
-    assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= 3000, f"{off:.3f} m off, {[len(r[4]) for r in left.values()]} triangles"
-print("PASS a light copy")
+    file = Path(folder) / "cabin.glb"
+    pack.glb([("seat", "cloth", *ball_of(0.2, (-0.3, 0.6, 0.3), 12), None, None, None), ("cabin", "dash", *ball_of(0.2, (0, 1, -0.5), 12), None, None, None)], str(file))
+    file.write_bytes(cabin._to_origin(file.read_bytes(), "seat", (-0.3, 0, 0.3)))
+    middles = {r[0]: (r[2].min(0) + r[2].max(0)) / 2 for r in light_copy.rows(file)}
+assert np.allclose(middles["seat"], (0, 0.6, 0), atol=0.01) and np.allclose(middles["cabin"], (0, 1, -0.5), atol=0.01), f"only the seat is counted from its own place: {middles}"
+
+class Heap_(dict):
+    def put(self, part, finish, *meshes, mirror=True):
+        for m in meshes:
+            self.setdefault((part, finish), []).append(m)
+            if mirror: self[part, finish].append((np.asarray(m[0]) * [-1, 1, 1], np.asarray(m[1]) * [-1, 1, 1], np.asarray(m[2])[:, ::-1]))
+
+
+from vehicles import linings, seats
+
+every = lambda heap: [m for ms in heap.values() for m in ms]
+seat, bare_ = seats.front(), seats.front(dict(yoke="in-hide"), triangles=False)
+v = np.vstack([m[0] for m in every(seat)])
+assert np.isfinite(v).all() and np.allclose(v[:, 0].min(), -v[:, 0].max(), atol=0.01) and 0.25 < v[:, 1].min() < 0.40 and 1.35 < v[:, 1].max() < 1.45, "a seat is as wide to the left as to the right, stands on its rails and has a headrest"
+assert "in-yoke" in seat and "in-yoke" not in bare_ and len(bare_["in-hide"]) < len(seat["in-hide"]) + len(seat["in-yoke"]), "colour and pattern are the recipe's choice"
+assert all(len(m) == 4 for m in seat["in-perf"]) and np.ptp(seat["in-perf"][0][3], axis=0).min() > 0.05, "punched hide knows its places in the pattern"
+# An invented glasshouse: twice as far forward and a little wider, the floor follows and the pillars stay with the glass.
+z = np.linspace(-0.85, 1.4, 30)
+glass_ = dict(ws_low=np.array([(0, 1.1, -1.2), (0.5, 1.09, -1.1), (0.78, 1.08, -0.98)]), ws_top=np.array([(0, 1.5, -0.42), (0.4, 1.49, -0.40), (0.62, 1.47, -0.34)]), belt=np.c_[np.full(30, 0.83), 1.10 + 0.03 * z, z], rail=np.c_[np.full(30, 0.65), np.interp(z, [-0.85, -0.3, 0.6, 1.4], [1.13, 1.46, 1.54, 1.42]), z],
+    roof=np.c_[np.zeros(30), np.full(30, 1.58), np.linspace(-0.4, 1.8, 30)], rg_low=np.array([(0, 1.15, 2.1), (0.3, 1.15, 2.08), (0.55, 1.16, 2.0)]), rg_top=np.array([(0, 1.48, 1.75), (0.3, 1.48, 1.73), (0.5, 1.46, 1.68)]))
+rooms = []
+for k in (dict(), dict(wide=1.05, ahead=-0.05)):
+    heap = Heap_(); N_ = linings.Linings(heap, glass_, **k); N_.ground(), N_.pedals(); low_ = np.vstack([m[0] for m in every(heap)])
+    heap = Heap_(); N_.H = N_.M = heap; N_.pillars(), N_.headliner(), N_.back(); seen_ = N_.mirror(); rooms.append((low_, np.vstack([m[0] for m in every(heap)])))
+assert np.allclose(rooms[1][0][:, 0].max(), 1.05 * rooms[0][0][:, 0].max()) and np.allclose(rooms[1][0][:, 2].min(), rooms[0][0][:, 2].min() - 0.05), "the floor fits a wider car whose pedals are further ahead"
+assert np.allclose(rooms[0][1], rooms[1][1]) and np.abs(rooms[0][1][:, 0]).max() < 0.86 and rooms[0][1][:, 1].max() < 1.62 and seen_["part"] == "lens-c", "what hangs on the glass does not move with the floor, and stays within a thumb of the roof, under which `write` holds it"
+heap = Heap_(); card_ = linings.Card(heap, "door-fr", glass_["belt"], -0.84, 0.2); card_.panel("in-low", cabin.rounded(0.4, 0.3, 0.02).buffer(0)); card_.panel("in-hide", linings.affinity.translate(cabin.rounded(0.5, 0.2, 0.02), -0.3, 0.8))
+assert set(heap) == {("door-fr", "in-low"), ("door-fr", "in-hide")} and all(0.6 < np.abs(m[0][:, 0]).max() < 0.83 for m in heap["door-fr", "in-hide"]), "a door card lies a little inside its door"
+print("PASS a cabin's parts, seats and linings")
+
+import shapely.geometry as sg
+
+from vehicles import glance, outside, panels, survey
+from vehicles.crease import Creased
+from vehicles.relief import Relief
+
+# A side of a car in one piece: a level fold in an otherwise quiet bow, found again from points on it. Then the same method on a surface that lies flat and ends on the car's middle.
+side_ = Relief(lambda u, v: (np.c_[np.full(len(u), 0.8), v, u], np.tile([1.0, 0, 0], (len(u), 1))), np.linspace(-1, 1, 60), np.linspace(0.3, 1.0, 50), (0, 0.6, 0))
+bow_ = lambda z, y: 0.05 * (1 - z**2) - 0.10 * np.abs(y - 0.7)
+g_ = np.stack(np.meshgrid(np.linspace(-0.95, 0.95, 20), np.linspace(0.32, 0.98, 15)), -1).reshape(-1, 2)
+away_ = side_.fit(np.c_[0.8 + bow_(*g_.T), g_[:, 1], g_[:, 0]], 40.0, folds=[(np.c_[np.linspace(-1, 1, 30), np.full(30, 0.7)], 0.01, 0.02)])
+assert away_.max() < 0.004, f"a relief goes through its points: {away_.max()}"
+n_ = side_.frame(np.zeros(2), np.array([0.64, 0.76]))[2]
+assert (n_[:, 0] > 0.9).all() and n_[1, 1] - n_[0, 1] > 0.12, f"faces out, and bends at its fold: {n_}"
+lid_ = Relief(lambda u, v: (np.c_[v, np.full(len(u), 1.4), u], np.tile([0.0, 1, 0], (len(u), 1))), np.linspace(-0.5, 1.5, 40), np.linspace(0, 0.6, 30), (0, 0, 0))
+lid_.square = 2e3
+lid_.fit(np.array([(0.5, 1.45, z) for z in np.linspace(-0.4, 1.4, 9)] + [(0.2, 1.5, z) for z in np.linspace(-0.4, 1.4, 9)]), 4.0, centre=("v0",))
+assert np.abs(lid_.frame(np.linspace(-0.3, 1.2, 9), np.zeros(9))[2][:, 0]).max() < 0.02, "level across the car's middle"
+
+# One line through two photographs of either side, clicked a pixel or two off, with a lens axis off the middle.
+cams_ = {}
+for name_, at_ in (("left", (-4, 1.0, -4)), ("right", (4.5, 1.8, -1))):
+    c_ = photos.Camera.rough(at_, (0, 0.7, 0), 1500, (1600, 1000)); cams_[name_] = survey.Cam(c_.c, (1600, 1000), (12, -7))
+a_ = np.linspace(0.1, np.pi - 0.1, 200)      # an arch: a level line seen from two cameras of one height would leave its depth open
+true_ = np.c_[0.8 - 0.1 * np.cos(a_) ** 2, 0.35 + 0.4 * np.sin(a_), -0.4 * np.cos(a_)]
+rng_ = np.random.default_rng(3)
+clicks_ = {k: c.project(true_ * [np.sign(c.place[0]), 1, 1])[0][::5] + rng_.normal(0, 0.6, (40, 2)) for k, c in cams_.items()}
+found_, miss_ = survey.fit(cams_, clicks_, true_[::40] + [0.05, 0.05, 0], knots=9, n=100)
+off_ = np.linalg.norm(found_[:, None] - true_[None], axis=2).min(1)
+assert np.median(off_) < 0.004 and max(miss_.values()) < 0.005, f"a line in space from two sides: {np.median(off_)}, {miss_}"
+assert np.allclose(cams_["left"].sight(cams_["left"].project(true_[:3])[0]), (true_[:3] - cams_["left"].place) / np.linalg.norm(true_[:3] - cams_["left"].place, axis=1)[:, None], atol=1e-6), "sight undoes project"
+
+# The outside made on those two unlike surfaces: both sides, wound outwards, with a fold whose triangles follow it.
+for surface_, box_, up_ in ((Creased(side_, [dict(line=[(0.4, 0.5), (1.6, 0.5)], high=0.01, wide=(0.08, 0.08))]), sg.box(0.3, 0.1, 1.7, 0.6), (1, 0, 0)), (lid_, sg.box(0.3, 0.05, 1.7, 0.5), (0, 1, 0))):
+    sk_, H_ = outside.Skin(surface_), outside.Heap()
+    outside.panel(H_, sk_, "door-fr", "paint", box_, gap=0.004, cell=0.03, step=0.015)
+    outside.raised(H_, sk_, "door-fr", "chrome", sg.Point(1, 0.3).buffer(0.05), 0.006)
+    outside.lamp(H_, sk_, "body", "turn-fr", sg.Point(0.6, 0.3).buffer(0.05), outside.bowl(sg.Point(0.6, 0.3).buffer(0.05), 0.02))
+    outside.word(H_, sk_, "name", "chrome", "MINIO GREEN", (0.5, 0.2), (1.0, 0.2), 0.03)
+    assert {("door-fl", "paint"), ("door-fr", "paint"), ("body", "turn-fl"), ("body", "turn-fr"), ("door-fl", "black")} <= set(H_) and len(H_["name", "chrome"]) == 10, "left and right by name, a word only once"
+    v, n, f = H_["door-fr", "paint"][0]
+    assert wound(v, n, f) > 0.99 and np.median(n @ up_) > 0.8 and np.allclose(H_["door-fl", "paint"][0][0], v * [-1, 1, 1]), "outwards on either side"
+    up_by = lambda m: ((m[0] - surface_.eval(*surface_.foot(m[0])[:2])) * surface_.frame(*surface_.foot(m[0])[:2])[2]).sum(1)
+    assert 0.0055 < up_by(H_["door-fr", "chrome"][0]).max() < 0.0065 and up_by(H_["body", "turn-fr"][0]).min() < -0.018, "trim stands out, a lamp has a depth"
+    cam_ = photos.Camera.rough(np.multiply(up_, 6) + [0.01, 0.7, 0.2], (0, 0.7, 0.2) if up_[0] else (0, 0, 0.21), 700, (300, 300)); im_ = glance.paint(H_, cam_, (300, 300), dict(paint=(10, 10, 200)))
+    assert (im_[..., 2] > im_[..., 0] + 20).sum() > 500, "seen in the quick picture"
+    p_ = cam_.project(H_["door-fr", "chrome"][0][0].mean(0, keepdims=True))[0]
+    assert np.linalg.norm(sk_.lay(cam_, p_)[0] - [1, 0.3]) < 0.01, "a place in a photograph is laid back where it came from"
+# Parts that every car needs, at two sizes.
+for size_, steel_ in ((0.62, 0.165), (0.72, 0.2286)):
+    H_ = outside.Heap(); z_ = np.linspace(-0.5, 0.5, 40) * size_; arch_ = np.c_[np.full(40, 0.8), 0.3 + np.sqrt((0.55 * size_) ** 2 - z_**2), z_]
+    outside.arch(H_, np.vstack([[(0.8, 0.2, z_[0])], arch_, [(0.8, 0.2, z_[-1])]]), arch_, 0.0, 0.3)
+    v, n, f = H_["body", "within"][0]
+    assert wound(v, n, f) > 0.99 and ((np.array([0.6, 0.3, 0]) - v)[:, 1:] * n[:, 1:]).sum(1).mean() > 0 and v[:, 0].min() < 0.41, "a wheel's tunnel faces the wheel and goes in"
+    told_ = outside.mirror(H_, "door-fr", (0.95, 1.2, -0.6), 0.25 * size_, 0.17 * size_, 0.1 * size_, foot=(0.8, 1.1, -0.6), square=2.5 + 5 * (size_ > 0.7))
+    shell_ = np.vstack([m[0] for m in H_["door-fr", "gloss"]])
+    assert np.isclose(np.ptp(shell_[:, 1]) + 0.02, 0.17 * size_, atol=0.04) and told_["part"] == "door-fr" and told_["center"][2] > -0.6 and H_["door-fr", "mirror"][0][1][:, 2].mean() > 0 and ("door-fl", "mirror") in H_, "a mirror has its size, and its glass looks back"
+    for name, m in [*wheels.pressed(steel_), ("rubber", wheels.tread(0.18, size_ / 2, steel_, 0.13))]:
+        assert wound(*(np.asarray(q) for q in m[:3])) > 0.98 and np.hypot(*np.asarray(m[0])[:, 1:].T).max() <= size_ / 2 + 1e-6, f"{name} within the tyre's radius"
+    assert np.asarray(wheels.pressed(steel_)[0][1][1])[:, 0].mean() > 0, "a wheel shows its face"
+ridge_ = outside.Heap(); outside.ridged(ridge_, outside.Skin(lid_), "body", "chrome", sg.box(0.5, 0.2, 0.9, 0.24), [(0.5, 0.22), (0.9, 0.22)], 0.004, 0.012)
+v = ridge_["body", "chrome"][0][0]; up_ = v[:, 1] - lid_.eval(*lid_.foot(v)[:2])[:, 1]
+assert 0.0105 < up_.max() < 0.0125 and np.ptp(v[up_ > 0.0115][:, 0]) < 0.012, f"highest along its spine: {up_.max()}"
+assert len(outside.each(sg.MultiPolygon([sg.box(0, 0, 1, 1), sg.box(2, 0, 2.001, 1), sg.box(3, 0, 3.001, 0.001)]))) == 1, "no slivers and crumbs"
+plain_, along_ = (panels.mesh2d(np.array([(0, 0), (1, 0), (1, 1), (0, 1.0)]), [], 0.1, k)[0] for k in ((), ([(0.1, 0.53), (0.9, 0.53)],)))
+assert np.abs(plain_[4:, 1] - 0.53).min() > 0.01 and (np.abs(along_[:, 1] - 0.53) < 1e-9).sum() > 50, "triangles follow a line that is named"
+print("PASS a survey, a relief, and an outside on it")
+
+# How far paint leans, read off what it mirrors. An invented body: a door, a ledge under the windows and a round roof, all angles known, photographed three times in an invented street
+# of houses under a cloudy sky. The sheet that is put in has every line in its place and is soft between them, as sheets through traces are.
+from vehicles import lean
+
+def leaning(above, below, views, houses):
+    high = np.r_[np.linspace(0.4, 1.0, 200), np.linspace(1.0, 1.12, 60)[1:], np.linspace(1.12, 1.5, 120)[1:]]
+    a = np.where(high <= 1.0, below * np.clip((high - 0.55) / 0.45, -1, 1), above)
+    a = np.where(high > 1.12, 25 + 55 * np.clip((high - 1.12) / 0.38, 0, 1) ** 2, a)
+    out = 0.92 - np.r_[0, np.cumsum(np.tan(np.radians((a[1:] + a[:-1]) / 2)) * np.diff(high))]
+    z = np.linspace(-1.2, 1.2, 160)
+    X = np.stack([np.repeat(out[None], 160, 0), np.repeat(high[None], 160, 0), np.repeat(z[:, None], len(high), 1)], 2)
+    N = np.broadcast_to(np.stack([np.cos(np.radians(a)), np.sin(np.radians(a)), 0 * a], 1), X.shape)
+    net = lambda n, m: (lambda i: np.r_[np.c_[i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel()], np.c_[i[:-1, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()]])(np.arange(n * m).reshape(n, m))
+    seen = []
+    t = np.linspace(0.4, 1.5, 551)
+    soft = ndimage.gaussian_filter1d(np.interp(t, high, out), 22, mode="nearest")
+    knots_ = np.array([0.4, 0.62, 0.85, 1.0, 1.12, 1.25, 1.38, 1.5])
+    fix = interpolate.CubicSpline(knots_, np.interp(knots_, high, out) - np.interp(knots_, t, soft))
+    sheet = Sheet(np.linspace(-1.2, 1.2, 5), np.linspace(0.4, 1.5, 24), lambda u, v: np.c_[np.interp(v, t, soft) + fix(v), v, u], 120, 100)
+    sheet.sign = 1.0
+    sheet.grid()
+    if sheet.N[:, 0].mean() < 0:
+        sheet.sign = -1.0
+        sheet.grid()
+    heap = {("body", "paint"): [(sheet.P, sheet.N, net(*sheet.shape))]}
+    truth = {("body", "paint"): [(X.reshape(-1, 3), N.reshape(-1, 3), net(160, len(high)))]}
+    for k, (at, to) in enumerate(views):
+        cam = photos.Camera.rough(at, to, 1500, (1600, 1000))
+        v = lean.View(cam, np.zeros((1000, 1600, 3), np.uint8), truth, wide=1600)
+        e, r, _ = lean.mirrored(cam.place, v.P.astype(float), v.N.astype(float))
+        f = np.radians(r)
+        top = houses + 8 * np.sin(f * 3 + k) + 5 * np.sin(f * 11)
+        g = np.where(e > top, 0.3 * (1 + 2 * np.sin(np.radians(e))), 0.10 + 0.05 * np.sin(f * 23) * np.sin(np.radians(e) * 21))
+        g = 0.04 + 0.75 * np.where(e < 0, np.where(e > -4, 0.04, 0.16), g)
+        g = np.where(v.mask, g, 0.3)
+        shot = (255 * np.clip(1.055 * g ** (1 / 2.4) - 0.055, 0, 1)).astype(np.uint8)
+        seen.append(lean.View(cam, np.repeat(shot[..., None], 3, 2), heap, name=k))
+    flat = panels.Flat(sheet)
+    line = flat.to(np.linspace(-1.15, 1.15, 9), np.full(9, 1.0))
+    strip = lean.Strip(sheet, flat, line, float(flat.to([0.0], [1.12])[0, 1] - line[0, 1]), 0.15, keep=(0.7, 0.5))
+    return sheet, flat, line, strip, seen, lean.measure(seen, [strip], knots=2)[0]
+
+for above, below, houses in ((52, 6, 38), (30, 10, 24)):
+    sheet, flat, line, strip, seen, found = leaning(above, below, [((5, 1.5, 0.6), (0, 0.85, 0)), ((4.2, 1.75, 2.6), (0, 0.85, 0)), ((6, 1.3, -2), (0, 0.85, 0))], houses)
+    j, near = 30, lambda a, lo, hi: np.median(a[30][(strip.d > lo) & (strip.d < hi)])
+    assert near(strip.base, -0.03, -0.005) > below + 4, "the sheet itself is soft at its crease"
+    assert np.abs(found.above - above).max() < 4 and np.abs(found.below - below).max() < 7, f"{above} above and {below} below: {found}"
+    folded = crease.Creased(sheet, [strip.fold(found.above, found.below)])
+    quick = crease.Creased(sheet, [strip.fold(found.above, found.below)], table=0.002)
+    u, v = flat.back(np.c_[np.full(4, line[4, 0]), line[4, 1] + np.array([-0.04, -0.015, 0.015, 0.04])])
+    a, b = (np.degrees(np.arcsin(s.frame(u, v)[2][:, 1])) for s in (folded, quick))
+    assert np.abs(a[2:] - above).max() < 6 and np.abs(a[:2] - below).max() < 9 and np.abs(a - b).max() < 2, f"the paint leans as measured on both sides of its line: {a}, {b}"
+    assert np.abs(folded.eval(u, v) - sheet.eval(u, v)).max() < 0.02, "and stays where the lines put it"
+    drawn = lambda s: (lambda i: {("body", "paint"): [(s.P, s.N, np.r_[np.c_[i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel()], np.c_[i[:-1, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()]])]})(np.arange(np.prod(sheet.shape)).reshape(sheet.shape))
+    beside = lambda P: np.abs(P[:, 1] - 1.0) < 0.1
+    wrong = crease.Creased(sheet, [strip.fold(below, above)])
+    was, good, bad = (lean.apart(seen[0], drawn(s), beside) for s in (sheet, folded, wrong))
+    assert good < was and good < bad, f"nearer to the photograph than the soft sheet or a crease the wrong way round: {was} {good} {bad}"
+flat_view = lean.unrolled(seen[:2], sheet, flat, (0.5, 0.2, 1.5, 0.9), 200)
+assert flat_view.shape[0] == 3 * (140 + 4) and flat_view.std() > 20 and lean.relit(seen[0], wide=400).shape[1] == 800, "pictures to look at"
+eye, at = np.array([5.0, 1.5, 0]), np.array([1.0, 1.0, 0])
+n = lean.normal(eye, at, (1, 0, 0))      # what is mirrored lies level with the place: half of the camera's height is the panel's lean
+assert np.isclose(np.degrees(np.arcsin(n[1])), np.degrees(np.arctan2(0.5, 4)) / 2) and np.isclose(lean.mirrored(eye, at, n)[0], 0, atol=1e-6)
+print("PASS leans from what paint mirrors")
+
+# Shut lines that hold from afar: paint beside a gap knows how far it is from it. Three plates with a gap of 4 mm, one of them no wider than ten centimetres and gapped on both sides,
+# cut into few long triangles, and one plate that has nobody beside it.
+from vehicles import seams
+
+def plate(x0, x1, y1=1.0, n=4):
+    g = np.stack(np.meshgrid(np.array([x0, x1]), np.linspace(0, y1, n), [0.0], indexing="ij"), -1).reshape(-1, 3)
+    i = np.arange(2 * n).reshape(2, n)
+    f = np.r_[np.c_[i[0, :-1], i[1, :-1], i[1, 1:]], np.c_[i[0, :-1], i[1, 1:], i[0, 1:]]]
+    return g, np.tile([0.0, 0, 1], (len(g), 1)), f
+
+with tempfile.TemporaryDirectory() as d:
+    out = Path(d) / "gaps.glb"
+    several = [plate(0, 0.5), plate(0.504, 0.604), plate(0.608, 1.1), plate(1.3, 1.6)]
+    n_ = np.cumsum([0] + [len(p[0]) for p in several])
+    paint = tuple(np.concatenate([p[k] + (n_[i] if k == 2 else 0) for i, p in enumerate(several)]) for k in range(3))
+    row = lambda part, finish, m: (part, finish, *m, None, np.full(len(m[0]), 0.8), None)
+    pack.glb([row("body", "paint", paint), row("door", "black", plate(0.5, 0.504))], out)
+    was, now = seams.file(out)
+    assert was == 24 < now < 150, f"few triangles more: {now}"
+    raw = out.read_bytes()
+    size = struct.unpack("<I", raw[12:16])[0]
+    plan, data = json.loads(raw[20 : 20 + size]), raw[28 + size :]
+    at = plan["meshes"][0]["primitives"][0]
+    read = lambda i, t, k: np.frombuffer(data, t, plan["accessors"][i]["count"] * k, plan["bufferViews"][i]["byteOffset"]).reshape(-1, k)
+    v, c, f = read(at["attributes"]["POSITION"], "<f4", 3).astype(float), read(at["attributes"]["COLOR_0"], "u1", 4) / 255, read(at["indices"], "<u2", 1).reshape(-1, 3).astype(int)
+    area = 0.5 * np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    assert np.isclose(area[:, 2].sum(), 0.5 + 0.1 + 0.492 + 0.3, atol=1e-5) and area[:, 2].min() >= 0, "nothing lost, nothing turned over"
+    for _ in range(4):      # what is drawn between the corners, at places anywhere in the triangles
+        b = rng.dirichlet((1, 1, 1), len(f))[:, :, None]
+        p, near = (v[f] * b).sum(1), (c[f][:, :, 3:] * b).sum(1)[:, 0]
+        edge = np.abs(p[:, 0][:, None] - [0.5, 0.504, 0.604, 0.608]).min(1)
+        true = np.where(p[:, 0] > 1.2, 1, np.clip(edge / seams.REACH, 0, 1))
+        inner = (p[:, 1] > 0.05) & (p[:, 1] < 0.95)
+        assert np.abs(near - true)[inner].max() < 0.12, f"the distance from the gap: {np.abs(near - true)[inner].max()}"
+    assert np.allclose(c[:, :3], 0.8, atol=0.01) and seams.file(out) is None, "its shade is untouched, and it is done once"
+    pack.glb([row("body", "paint", plate(0, 1))], out)
+    assert seams.file(out) is None, "an edge that faces nothing is no gap"
+print("PASS paint beside a gap")
+
+from vehicles import shows
+
+for size in ((1.45, 0.271), (0.97, 0.175)):
+    lit = shows.dots("*OCP1* OCEAN PARK *01*", size)
+    assert lit.shape == (32, round(32 * size[0] / size[1])) and lit.any(1).sum() < 24, "a sign fills its display and leaves air above and below"
+    assert abs(np.flatnonzero(lit.any(0))[0] - (lit.shape[1] - 1 - np.flatnonzero(lit.any(0))[-1])) <= 1, "in its middle"
+assert shows.dots("*A*", (1, 1)).sum() > 2 * shows.dots("A", (1, 1)).sum(), "words between stars are taller and thicker"
+assert not (shows.dots("Ổ", (1, 1)) == shows.dots("O", (1, 1))).all() and shows.dots("đ", (1, 1)).sum() > shows.dots("d", (1, 1)).sum(), "marks of Vietnamese"
+try:
+    shows.dots("FAR TOO LONG A NAME FOR SO SMALL A SIGN", (0.3, 0.2))
+    raise AssertionError("a sign that does not fit is refused")
+except SystemExit:
+    pass
+seen = np.asarray(shows.picture("1", (0.4, 0.2)))
+assert seen.shape[2] == 4 and seen[..., 3].min() == 0 and seen[..., 3].max() == 255, "clear between its dots"
+print("PASS the sign of a bus")
 
 print("VEHICLE TOOLS OK")

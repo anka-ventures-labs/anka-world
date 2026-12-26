@@ -1,30 +1,47 @@
-"""A light copy of a finished car, for traffic some way off.
+"""Light copies of a finished vehicle, for traffic some way off: mid.glb.bin for 10 to 40 m and far.glb.bin beyond.
 
-    python3 -m tools.vehicles.far assets/cars/model_y [TRIANGLES]      from the root of this repository
-    python3 -m tools.vehicles.far assets/bikes/vinfast_evo200 2500 --small 45 --worst 20 --paint 6 --without disc,groove,thread,screen --loose --keep bar_black,bar_gloss
+    python3 -m tools.vehicles.far                          every vehicle in assets/, from the root of this repository. Some three minutes each
+    python3 -m tools.vehicles.far assets/cars/model_y      one of them
+        --mid 12000 --far 2500                             how many triangles, if not as LEVELS says
+        --kept FOLDER                                      keeps the skins there, and takes them from there while the vehicle has not changed
 
-Reads body.glb.bin and writes far.glb.bin beside it: the same parts and finishes, without what nobody sees from outside, and the rest thinned until
-the whole is below TRIANGLES (6000 if not said) or 15 mm off. Paint and glass are never more than 4 mm off, for a dent in them shows as far as a car does.
-If it says that it has more triangles than you asked for, the car has many loose small pieces: let its recipe drop some. A car whose maker drew its own
-far copy needs none of this.
-
-A scooter is all small pieces, and there are many in a street. `--small` leaves out separate pieces that are no longer than so many millimetres, such as
-bolts and letters. `--worst` and `--paint` allow more than 15 and 4 mm. `--without` names finishes to leave out. `--loose` lets shapes with holes, such as
-spoked wheels, close them where that saves triangles. Paint, glass and lamps keep theirs.
-`--keep` names nodes that may move by 2.5 mm at most, such as the stalks of mirrors, which would leave the mirrors in the air.
+Nothing has to be said for one vehicle or another. wrap.py casts it in one closed skin that wears what is seen of its finishes, and thin.c takes the edges out of that whose loss
+shows least, in place or in direction. Then the directions and shades at the corners that are left are chosen so that what is drawn between them is as close to the full body as can
+be, for the corners' own would smear the dark of a shut line over a whole door. Each finish is one node for each wheel, hub and door, wheel-fl_rubber, door-fl_paint and so on, and one
+for all the rest, far_paint. Panes stay apart. See parts.py.
+A folder that builds on another (`base` in its sheet, see addons/anka_world/vehicles/folder.gd) gets whole copies of its own, since a stripe lies in the skin and not on it.
 """
+import argparse
+import ctypes
 import json
+import pickle
 import struct
-import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-import meshoptimizer as mo
 import numpy as np
+from scipy.sparse import coo_matrix, diags, identity
+from scipy.sparse.csgraph import connected_components
+from scipy.sparse.linalg import factorized
+from scipy.spatial import cKDTree
 
-from .pack import glb, thin
+from .pack import glb
+from .parts import panes, whose
+from .wrap import C, ptr, spread, unit, wrapped
 
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+# How fine the grid is, and how many triangles a copy has: a scooter, a car, a bus.
+LEVELS = {"bike": (0.005, dict(mid=6000, far=1500)), "car": (0.0075, dict(mid=12000, far=2500)), "bus": (0.012, dict(mid=14000, far=3500))}
+# How many times more a direction counts on paint and glass than elsewhere, see worth(). Less where triangles are short: there outlines and borders would pay for it, and a
+# scooter, which is more rims and thin shells than panels, its levers and spokes.
+MIRROR = {"bike": dict(mid=3, far=2), "car": dict(mid=12, far=6), "bus": dict(mid=12, far=6)}
+# Square metres of lamps of one kind that count no more than any other surface of that size. Smaller ones count more, so that a headlamp is still one from afar.
+LAMP = dict(mid=0.12, far=0.5)
+# How much more the outermost 8 cm count on a far copy, in front, behind and on either side. Wrecks and hulls are made from it, and its outline has the mirrors.
+ENDS = 20
+# In looking for the body's direction beside a place on a copy: metres that a point may lie further off if it looks the right way and another does not. On a scooter unlike surfaces lie close.
+REACH = {"bike": 0.01, "car": 0.03, "bus": 0.048}
 
 
 def rows(path):
@@ -49,121 +66,219 @@ def rows(path):
         yield part, finish, read(at["POSITION"]), read(at["NORMAL"]), read(one["indices"]).reshape(-1, 3).astype(np.uint32), seen.astype(np.float32)
 
 
-def seen_outside(all_, sheet, cell=0.012, count=3_000_000):
-    """Only the triangles that show from one of 25 sides, with dark glass and without the clear covers of lamps, as distant.gd draws it."""
-    looks = sheet["finishes"]
-    clear = [looks[r[1]]["kind"] == "glass" and (looks[r[1]].get("lamp") or looks[r[1]].get("passes", 0) > 0.8) for r in all_]
-    corners = np.concatenate([r[2][r[4]] for r, off in zip(all_, clear) if not off])
-    size = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
-    dice = np.random.default_rng(1)
-    of = np.concatenate([np.arange(len(corners)), dice.choice(len(corners), count, p=size / size.sum())])
-    a, b = dice.random((2, len(of)))
-    a, b = np.where(a + b > 1, 1 - a, a), np.where(a + b > 1, 1 - b, b)
-    points = corners[of, 0] + (corners[of, 1] - corners[of, 0]) * a[:, None] + (corners[of, 2] - corners[of, 0]) * b[:, None]
-    shows = np.zeros(len(corners), bool)
-    for turn, up in [(t, u) for u in (3, 25, 55) for t in range(0, 360, 45)] + [(0, 90)]:
-        t, u = np.radians(turn), np.radians(up)
-        way = np.array([np.sin(t) * np.cos(u), np.sin(u), np.cos(t) * np.cos(u)])
-        x = np.array([np.cos(t), 0, -np.sin(t)])
-        y = np.cross(way, x)
-        at = np.c_[points @ x, points @ y] / cell
-        at = (at - at.min(0)).astype(int)
-        key = at[:, 0] * (at[:, 1].max() + 1) + at[:, 1]
-        near = points @ way
-        top = np.full(key.max() + 1, -np.inf)
-        np.maximum.at(top, key, near)
-        shows[of[near > top[key] - cell * 1.5]] = True
-    out, first = [], 0
-    for r, off in zip(all_, clear):
-        if off: continue
-        keep = shows[first:first + len(r[4])]
-        first += len(r[4])
-        if keep.any(): out.append((*r[:4], r[4][keep], r[5]))
+def folder(path):
+    """The rows of a whole car with its sheet, and the names of those that the folder brings itself: all of them, unless it builds on another car."""
+    path = Path(path)
+    sheet = json.loads((path / "sheet.json").read_text())
+    if "base" not in sheet:
+        whole = list(rows(path / "body.glb.bin"))
+        return whole, sheet, {r[0] + "_" + r[1] for r in whole}
+    under, base, _ = folder(path.resolve().parent / sheet["base"])
+    more = list(rows(path / "extra.glb.bin")) if (path / "extra.glb.bin").exists() else []
+    own = {r[0] + "_" + r[1] for r in more}
+    left = [r for r in under if r[0] + "_" + r[1] not in own and not any(fnmatchcase(r[0] + "_" + r[1], w) for w in sheet.get("without", []))]
+    return left + more, {**base, **sheet, "finishes": {**base["finishes"], **sheet.get("finishes", {})}}, own
+
+
+def reduce(v, n, f, kind, seen, loud, shine, most, ends=1, turn=0.03, hold=0.1, limit=3e-4):
+    """`most` triangles of a skin that somebody sees. loud, shine: see worth(). turn: metres that a direction counts for. hold: how firmly borders keep their line.
+    limit: the loss, in square metres times square metres off, that is worse than up to three times as many triangles: a cage of tubes has no lighter copy."""
+    side = unit(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]))
+    # What nobody sees must stay inside, so it costs a little; and the floor, below a weight of .1, is not kept at all.
+    floor = (side[:, 1] < -0.6) & (v[f].mean(1)[:, 1] < 0.25 * v[:, 1].max())
+    weight = np.where(seen > 0.004, np.clip(seen * 4, 0.3, 1) * loud[kind], np.where(floor, 0.06, 0.11)).astype(np.float64)
+    # The underside of a bumper mirrors as well, but hardly anybody sees it do so.
+    much = 1 + (shine[kind].astype(np.float64) - 1) * np.clip(seen * 2, 0, 1)
+    # What stands out farthest meets things first and makes the outline, and a bull bar is only tubes, a mirror a small box on a thin arm: they went before anything else.
+    middle, low, high = v[f].mean(1), v.min(0) + 0.08, v.max(0) - 0.08
+    weight = np.where((middle[:, 0] < low[0]) | (middle[:, 0] > high[0]) | (middle[:, 2] < low[2]) | (middle[:, 2] > high[2]), weight * ends, weight)
+    x, f, kind = np.ascontiguousarray(np.c_[v, n * turn].astype(np.float64)), np.ascontiguousarray(f.astype(np.int32)).copy(), kind.astype(np.int32).copy()
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).astype(np.int64)
+    of, key = np.tile(np.arange(len(f)), 3), np.sort(e, 1) @ [len(v), 1]
+    o = np.argsort(key, kind="stable")
+    first = np.flatnonzero(np.r_[True, key[o][1:] != key[o][:-1]])
+    times = np.diff(np.r_[first, len(o)])
+    low, high = np.minimum.reduceat(kind[of[o]], first), np.maximum.reduceat(kind[of[o]], first)
+    border = o[np.repeat((times == 1) | (low != high), times)]
+    # Where two faces meet at more than a right angle an edge is sharp: thin things, such as a mirror's rim, would shrink along themselves.
+    a, b = o[first[times == 2]], o[first[times == 2] + 1]
+    sharp = (side[of[a]] * side[of[b]]).sum(1) < 0.35
+    sharp = np.r_[a[sharp], b[sharp]]
+    at = np.r_[border, sharp]
+    walls, holds = np.ascontiguousarray(np.c_[e[at], of[at]].astype(np.int32)), np.ascontiguousarray(weight[of[at]] * hold * np.r_[np.ones(len(border)), np.full(len(sharp), 0.3)])
+    shines = np.ascontiguousarray(much)
+    lost = ctypes.c_double()
+    left = C().thin(len(v), ptr(x), len(f), ptr(f), ptr(kind), ptr(weight), ptr(shines), len(walls), ptr(walls), ptr(holds), int(most), int(3 * most), ctypes.c_double(limit), ctypes.byref(lost))
+    used, f = np.unique(f[:left], return_inverse=True)
+    return x[used, :3], unit(x[used, 3:]), f.reshape(-1, 3), kind[:left], lost.value
+
+
+def nearest(p, side, kind, points, reach):
+    """The body's direction at places on a thinned mesh: that of the nearest point of the same finish which looks the same way. side: how the mesh looks there. Where the body has no such finish, side.
+    reach: see REACH."""
+    P, N, _, K, O, _ = points
+    out = side.copy()
+    for q in np.unique(kind):
+        i, j = np.flatnonzero(kind == q), np.flatnonzero((K == q) & (O > 0.3))
+        if len(j): out[i] = N[j][cKDTree(np.c_[P[j], N[j] * reach]).query(np.c_[p[i], side[i] * reach])[1]]
     return out
 
 
-def large(all_, small):
-    """Without separate pieces shorter than `small`. Lamps stay: they are what is seen of a bike at night."""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
+def corners(v, n, f, kind, points, cell, crease=12, off=0.008):
+    """One corner for each finish that meets in a place, and for each side of a crease there: a direction between top and side would be wrong all over both.
+    An edge is a crease where the body itself turns by more than `crease` degrees between two places `off` metres to either side. The thinned faces cannot say it: over a round corner
+    they meet at large angles though nothing is sharp there, and a crease of ten degrees, which every mirrored line shows, is lost among them."""
+    face = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    size, face = np.linalg.norm(face, axis=1), unit(face)
+    # Edge by edge: which triangle, from which of its corners to which, numbered three to a triangle.
+    of = np.tile(np.arange(len(f)), 3)
+    a, b = (np.concatenate([np.arange(len(f)) * 3 + (k + s) % 3 for k in range(3)]) for s in (0, 1))
+    at = f.ravel().astype(np.int64)
+    key = np.sort(np.c_[at[a], at[b]], 1) @ [len(v), 1]
+    o = np.argsort(key, kind="stable")
+    twin = np.flatnonzero(key[o][1:] == key[o][:-1])
+    i, j = o[twin], o[twin + 1]
+    pair = (kind[of[i]] == kind[of[j]]) & (at[a[i]] == at[b[j]])
+    i, j = i[pair], j[pair]
 
-    out = []
-    for part, finish, v, n, f, seen in all_:
-        _, at = np.unique(np.round(v / 1e-4), axis=0, return_inverse=True)
-        t = at.ravel()[f]
-        i = np.r_[t[:, 0], t[:, 1]]
-        _, piece = connected_components(coo_matrix((np.ones(len(i)), (i, np.r_[t[:, 1], t[:, 2]])), shape=(at.max() + 1,) * 2), directed=False)
-        of = piece[t[:, 0]]
-        low, high = np.full((of.max() + 1, 3), np.inf), np.full((of.max() + 1, 3), -np.inf)
-        for k in range(3):
-            np.minimum.at(low, of, v[f[:, k]])
-            np.maximum.at(high, of, v[f[:, k]])
-        keep = (np.linalg.norm(high - low, axis=1) > small)[of]
-        if keep.any() or finish.startswith(("turn", "tail", "beam", "drl", "brake")): out.append((part, finish, v, n, f[keep] if keep.any() else f, seen))
-    return out
+    def beside(i):
+        t, p, q = of[i], v[at[a[i]]], v[at[b[i]]]
+        into = unit(np.cross(face[t], q - p)) * np.minimum(off, size[t] / np.maximum(np.linalg.norm(q - p, axis=1), 1e-9) / 3)[:, None]
+        return unit(sum(nearest(p + (q - p) * s + into, face[t], kind[t], points, 2 * cell) for s in (0.25, 0.5, 0.75)))
 
-
-def sloppy(v, i, error):
-    """Thinning that does not mind holes: spokes grow together where nobody could tell them apart."""
-    size = float(np.ptp(v, axis=0).max())
-    out = np.zeros(len(i), np.uint32)
-    n = mo.simplify_sloppy(out, i, v.astype(np.float32), target_index_count=max(36, len(i) // 12 * 3), target_error=error / size)
-    return out[:n]
-
-
-def slim(all_, error, fine=(), paint=0.004, loose=(), lamps=(), keep=()):
-    out = []
-    for part, finish, v, n, f, seen in all_:
-        off = min(error, paint) if finish in fine or finish in lamps else error
-        if part + "_" + finish in keep: off = min(off, 0.0025)
-        # Corners of one place are one, or every seam between two directions stays as it is.
-        _, first, back = np.unique(np.round(v / 1e-4), axis=0, return_index=True, return_inverse=True)
-        i = thin(v[first].copy(), n[first].copy(), back.ravel()[f].astype(np.uint32).copy(), seen[first].copy(), off, 0.02 * min(1.0, off / 0.01), 0.0, 0 if finish in lamps else mo.SIMPLIFY_PRUNE)
-        if loose and finish not in loose and part + "_" + finish not in keep and len(i) > 180: i = sloppy(v[first].copy(), i.copy(), off)
-        i = i.reshape(-1, 3)
-        i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]
-        if not len(i): continue
-        v_, n_ = v[first][i], n[first][i]
-        # Large triangles show their own direction where a corner's is far off it.
-        face = np.cross(v_[:, 1] - v_[:, 0], v_[:, 2] - v_[:, 0])
-        face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
-        face *= np.where((n_ * face[:, None]).sum((1, 2)) < 0, -1, 1)[:, None]
-        n_ = np.where(((n_ * face[:, None]).sum(2) < 0.6)[..., None], face[:, None], n_).reshape(-1, 3)
-        v_, s_ = v_.reshape(-1, 3), seen[first][i].ravel()
-        _, one, again = np.unique(np.c_[np.round(v_, 4), np.round(n_, 2)], axis=0, return_index=True, return_inverse=True)
-        out.append((part, finish, v_[one], n_[one], again.reshape(-1, 3), None, s_[one], None))
-    return out
+    # The rim of a thin shell is one too. The body often has no inside there, and answers for both sides with its outside.
+    smooth = ((beside(i) * beside(j)).sum(1) > np.cos(np.radians(crease))) & ((face[of[i]] * face[of[j]]).sum(1) > 0.2)
+    i, j = i[smooth], j[smooth]
+    one, other = np.r_[a[i], b[i]], np.r_[b[j], a[j]]
+    w = connected_components(coo_matrix((np.ones(len(one)), (one, other)), shape=(len(at),) * 2), directed=False)[1]
+    _, first, w = np.unique(w, return_index=True, return_inverse=True)
+    mean = unit(np.stack([np.bincount(w, (face[:, k] * size).repeat(3)) for k in range(3)], 1))
+    given = n[at[first]]
+    return v[at[first]].astype(np.float32), np.where(((given * mean).sum(1) > 0.9)[:, None], given, mean).astype(np.float32), w.reshape(-1, 3).astype(np.uint32), np.repeat(kind, 3)[first]
 
 
-def main(folder, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=()):
-    whole = list(rows(Path(folder) / "body.glb.bin"))
-    sheet = json.loads((Path(folder) / "sheet.json").read_text())
-    outside = seen_outside(whole, sheet)
-    if small: outside = large(outside, small)
-    outside = [r for r in outside if r[1] not in without]
-    fine = {name for name, row in sheet["finishes"].items() if row["kind"] in ("paint", "glass")}
-    lamps = {name for name, row in sheet["finishes"].items() if row["kind"] == "lamp"} if small else set()
-    whole_ones = fine | lamps if loose else ()
-    low, high = 0.0005, worst
-    for _ in range(8):
-        middle = (low * high) ** 0.5
-        if sum(len(r[4]) for r in slim(outside, middle, fine, paint, whole_ones, lamps, keep)) > most: low = middle
-        else: high = middle
-    made = slim(outside, high, fine, paint, whole_ones, lamps, keep)
-    size = glb(made, str(Path(folder) / "far.glb.bin"))
-    print(f"{folder}: {sum(len(r[4]) for r in whole)} triangles, {sum(len(r[4]) for r in outside)} of them outside, to {sum(len(r[4]) for r in made)}, {high * 1000:.1f} mm off, {size // 1024} KB")
+def fitted(v, n, f, kind, points, cell, reach, count=400000):
+    """Directions and shades for the corners of a thinned mesh, so that what is drawn between them comes as close as can be to the full body."""
+    P, N, S, K, O, _ = points
+    top = O > 0.3
+    P, N, S, K = P[top], N[top], S[top], K[top]
+    t = v[f].astype(float)
+    of, w = spread(t, count, 3)
+    p = (t[of] * w[:, :, None]).sum(1)
+    face = unit(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]))[of]
+    guide = unit(unit((n[f[of]] * w[:, :, None]).sum(1)) + face)
+    want = nearest(p, guide, kind[f[of, 0]], points, reach)
+    # What looks more than 37 degrees off the thinned face is another layer: the inside of a thin shell has no surface of its own in the body.
+    sure = ((want * face).sum(1) > 0.8).astype(float)
+    # The shade of some centimetres round a point, for the dark of a gap is a hair wide and would be spread over a door. A fifth of the places is enough for it.
+    shade, some = np.ones(len(p)), np.arange(len(p)) % 5 == 0
+    for q in np.unique(kind):
+        i, j = np.flatnonzero((kind[f[of, 0]] == q) & some), np.flatnonzero(K == q)
+        if not len(j) or not len(i): continue
+        few = j[:: 8 if len(j) > 400 else 1]
+        d, k = cKDTree(np.c_[P[few], N[few] * 4 * cell]).query(np.c_[p[i], guide[i] * 4 * cell], k=min(16, len(few)))
+        shade[i] = np.percentile(S[few][k.reshape(len(i), -1)], 60, 1)
+
+    def best(use, off, wish, rest):
+        # What each corner says for itself (rest) counts as much as a tenth of one place in 80,000.
+        A = coo_matrix((w[use].ravel(), (np.repeat(np.arange(use.sum()), 3), f[of[use]].ravel())), shape=(use.sum(), len(v))).tocsr()
+        hold = 0.1 * use.sum() / 80000
+        solve = factorized((A.T @ diags(off[use]) @ A + hold * identity(len(v))).tocsc())
+        return np.stack([solve(A.T @ (off[use] * wish[use][:, k]) + hold * rest(A)[:, k]) for k in range(wish.shape[1])], 1)
+
+    mean = lambda A: (np.asarray(A.T @ shade[some]).ravel() / np.maximum(np.asarray(A.sum(0)).ravel(), 1e-9))[:, None]
+    return unit(best(np.ones(len(p), bool), sure, want, lambda A: n)), np.clip(best(some, sure, shade[:, None], mean)[:, 0], 0, 1)
+
+
+def worth(skin, sheet, mirror, lamp):
+    """What a loss on each finish counts for, and how many times more its direction counts, for what mirrors.
+    A panel may be a millimetre off and nobody sees it, but half a degree bends what it mirrors, and from one triangle to the next that looks crumpled. So paint and glass get their
+    triangles from what does not mirror: tyres, wheel houses, unpainted plastic. Only the direction is raised, else stripes, badges and outlines would pay for it."""
+    v, _, f, kind, points, _ = skin
+    area = np.maximum(np.bincount(kind, np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) / 2, len(points[5])), 1e-6)
+    loud, shine = np.ones(len(area)), np.ones(len(area))
+    for i, name in enumerate(points[5]):
+        finish = sheet["finishes"].get(name, {})
+        # By night the lamps are what is seen, and the smaller one is the sooner it would go.
+        if finish.get("kind") == "lamp": loud[i] = np.clip(lamp / area[i], 1, 60)
+        elif finish.get("kind") in ("paint", "glass") and not finish.get("lamp"): loud[i], shine[i] = max(mirror / 6, 1), mirror
+        elif finish.get("rough", 1) < 0.25 and finish.get("metal", 0) < 0.5 and area[i] > 0.3: loud[i], shine[i] = max(mirror / 6, 1), mirror / 2
+    return loud, shine
+
+
+def crumpled(v, n, f, kind, points, reach, shine, many=12):
+    """How a copy mirrors, in degrees, over what mirrors: how far its direction is off the body's, and the jump, which is how much the mean error of a triangle differs from that of
+    the next one across an edge that is drawn smooth. Of each the middle and the worst tenth, by area. The jump is what the eye sees: a panel that leans half a degree as a whole
+    mirrors a street a little further along, but one whose triangles lean half a degree each their own way mirrors it in shards."""
+    on = shine[kind[f[:, 0]]] > 1
+    if not on.any(): return (0.0, 0.0), (0.0, 0.0)
+    f = f[on]
+    t = v[f].astype(float)
+    across = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    size = np.linalg.norm(across, axis=1)
+    w = np.random.default_rng(1).dirichlet((1.5, 1.5, 1.5), many)
+    at, side = np.einsum("ki,tij->tkj", w, t).reshape(-1, 3), unit(np.einsum("ki,tij->tkj", w, n[f].astype(float)).reshape(-1, 3))
+    off = np.degrees(side - nearest(at, side, np.repeat(kind[f[:, 0]], many), points, reach))
+    of = np.tile(np.arange(len(f)), 3)
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).astype(np.int64), 1) @ [len(v), 1]
+    o = np.argsort(e, kind="stable")
+    twin = np.flatnonzero(e[o][1:] == e[o][:-1])
+    a, b, mean = of[o[twin]], of[o[twin + 1]], off.reshape(-1, many, 3).mean(1)
+
+    def share(x, weight):
+        o = np.argsort(x)
+        up = np.cumsum(weight[o])
+        return tuple(float(x[o][min(np.searchsorted(up, up[-1] * p), len(x) - 1)]) for p in (0.5, 0.9)) if len(x) else (0.0, 0.0)
+
+    return share(np.linalg.norm(off, axis=1), np.repeat(size, many)), share(np.linalg.norm(mean[a] - mean[b], axis=1), np.minimum(size[a], size[b]))
+
+
+def main(path, levels={}, kept=None, said=print, fine=1):
+    """Writes the copies of the vehicle in that folder. levels: {"mid": triangles}, for others than LEVELS says. fine: a share of the points that a vehicle is asked at, enough for a small shape."""
+    path = Path(path)
+    whole, sheet, own = folder(path)
+    size = sheet.get("size", [4])[0]
+    group = "bike" if "rider" in sheet else "bus" if size > 6 else "car"
+    cell, usual = LEVELS[group]
+    keep = Path(kept) / (path.name + ".skin") if kept else None
+    under = path.resolve().parent / sheet.get("base", path.name)
+    files = [q for q in (path / "body.glb.bin", path / "extra.glb.bin", path / "sheet.json", under / "body.glb.bin") if q.exists()]
+    outside, sheet, back = panes([r for r in whole if sheet["finishes"].get(r[1], {}).get("kind") != "inside"], sheet)
+    if keep and keep.exists() and all(q.stat().st_mtime < keep.stat().st_mtime for q in files): skin = pickle.loads(keep.read_bytes())
+    else:
+        skin = wrapped(outside, sheet, cell, fine=fine)
+        if keep: keep.write_bytes(pickle.dumps(skin))
+    v, n, f, kind, points, seen = skin
+    # How far its metal reaches, for whoever wrecks it: a bull bar or a rack on the roof is too thin for a copy, but a wall meets it first.
+    metal = np.concatenate([np.asarray(r[2])[np.unique(r[4])] for r in whole if sheet["finishes"].get(r[1], {}).get("kind", "trim") in ("paint", "trim") and sheet.get("parts", {}).get(r[0], {}).get("role") not in ("wheel", "hub", "steering")])
+    box = [[round(float(q), 4) for q in side] for side in (metal.min(0), metal.max(0))]
+    line = f"{path.name}: {sum(len(r[4]) for r in whole)} triangles"
+    for level, most in {**usual, **levels}.items():
+        loud, shine = worth(skin, sheet, MIRROR[group][level], LAMP[level])
+        a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" else 1)
+        a, b, t, k = corners(a, b, t, k, points, cell)
+        b, s = fitted(a, b, t, k, points, cell, REACH[group], int(400000 * fine))
+        jump = crumpled(a, b, t, k, points, REACH[group], shine)[1]
+        made, kinds, node = [], k[t[:, 0]], whose(a, t, k[t[:, 0]], points[5], outside, sheet, back, REACH[group])
+        finish = np.array([back.get(q, ("", q))[1] for q in points[5]], object)[kinds]
+        for part, look in sorted(set(zip(node, finish))):
+            assert not any(fnmatchcase(part + "_" + look, w) for w in sheet.get("without", [])), f"{part}_{look} would be left out again"
+            used, mine = np.unique(t[(node == part) & (finish == look)], return_inverse=True)
+            made.append((part, look, a[used].astype(np.float32), b[used].astype(np.float32), mine.reshape(-1, 3).astype(np.uint32), None, s[used].astype(np.float32), None))
+        line += f", {level} {len(t)} (loss {lost:.1e}, jumps by {jump[0]:.2f} degrees and {jump[1]:.2f} for a tenth) in {glb(made, str(path / (level + '.glb.bin')), {"box": box}) // 1024} KB"
+    said(line, flush=True)
 
 
 if __name__ == "__main__":
-    import argparse
     a = argparse.ArgumentParser()
-    a.add_argument("folder")
-    a.add_argument("most", type=int, nargs="?", default=6000)
-    a.add_argument("--small", type=float, default=0.0)
-    a.add_argument("--worst", type=float, default=15.0)
-    a.add_argument("--paint", type=float, default=4.0)
-    a.add_argument("--without", type=lambda q: q.split(","), default=[])
-    a.add_argument("--loose", action="store_true")
-    a.add_argument("--keep", type=lambda q: q.split(","), default=[])
-    a = a.parse_args()
-    main(a.folder, a.most, a.small / 1000, a.worst / 1000, a.paint / 1000, a.without, a.loose, a.keep)
+    a.add_argument("folders", nargs="*")
+    a.add_argument("--mid", type=int)
+    a.add_argument("--far", type=int)
+    a.add_argument("--kept")
+    a, old = a.parse_known_args()
+    # It used to take a number and a dozen options for each vehicle.
+    if old: print("Not needed any more:", *old)
+    folders = [q for q in a.folders if Path(q, "sheet.json").exists()]
+    if a.folders and not folders: raise SystemExit(f"No sheet.json in {a.folders[0]}")
+    for one in folders or sorted(str(p.parent) for kind in ("cars", "bikes") for p in Path("assets", kind).glob("*/sheet.json")):
+        main(one, {k: q for k, q in (("mid", a.mid), ("far", a.far)) if q}, a.kept)

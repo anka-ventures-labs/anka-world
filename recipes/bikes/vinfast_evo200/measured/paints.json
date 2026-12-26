@@ -1,0 +1,47 @@
+{
+ "about": "sRGB. Yellow, red, navy and black: the dots in VinFast's brochure, brought to what the middle of the panels shows in its studio pictures. White and cyan: from street photographs, against the white of the number plate in the same light, taken as 0.82. The seat, footboard and black trim of red, white and navy bikes are brown, read the same way. Metal and flake are chosen by eye.",
+ "paints": {
+  "yellow": {
+   "pigment": "#dcb21a",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "red wine": {
+   "pigment": "#ac0f1b",
+   "metal": 0.35,
+   "flake": 0.5,
+   "also": {
+    "seat": "#4b3d37",
+    "mat": "#4e423e"
+   }
+  },
+  "pearl white": {
+   "pigment": "#e6e9e8",
+   "metal": 0.05,
+   "flake": 0.35,
+   "also": {
+    "seat": "#5a4c46",
+    "mat": "#4e423e"
+   }
+  },
+  "navy": {
+   "pigment": "#1c3874",
+   "metal": 0.5,
+   "flake": 0.55,
+   "also": {
+    "seat": "#5a4c46",
+    "mat": "#5c4f4a"
+   }
+  },
+  "rough black": {
+   "pigment": "#29282a",
+   "metal": 0.1,
+   "flake": 0.15
+  },
+  "green sm": {
+   "pigment": "#04bbd3",
+   "metal": 0.05,
+   "flake": 0.15
+  }
+ }
+}

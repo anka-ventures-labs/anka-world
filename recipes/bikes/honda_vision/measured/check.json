@@ -1,0 +1,114 @@
+{
+ "t0": {
+  "points": 9283,
+  "median": 4.1,
+  "p90": 11.0,
+  "p95": 15.2,
+  "worst": 73.3,
+  "within_10": 0.8678,
+  "within_15": 0.9494,
+  "worst_at": [
+   1112.0,
+   417.0
+  ]
+ },
+ "t1": {
+  "points": 11323,
+  "median": 6.1,
+  "p90": 14.9,
+  "p95": 19.9,
+  "worst": 35.6,
+  "within_10": 0.7352,
+  "within_15": 0.904,
+  "worst_at": [
+   794.0,
+   295.0
+  ]
+ },
+ "t2": {
+  "points": 13269,
+  "median": 3.0,
+  "p90": 15.0,
+  "p95": 24.4,
+  "worst": 113.0,
+  "within_10": 0.8065,
+  "within_15": 0.9011,
+  "worst_at": [
+   528.0,
+   819.0
+  ]
+ },
+ "t3": {
+  "points": 12655,
+  "median": 6.1,
+  "p90": 20.8,
+  "p95": 84.4,
+  "worst": 318.7,
+  "within_10": 0.6962,
+  "within_15": 0.8385,
+  "worst_at": [
+   1565.0,
+   845.0
+  ]
+ },
+ "t4": {
+  "points": 7781,
+  "median": 4.2,
+  "p90": 13.4,
+  "p95": 17.5,
+  "worst": 68.3,
+  "within_10": 0.7904,
+  "within_15": 0.9305,
+  "worst_at": [
+   1250.0,
+   419.0
+  ]
+ },
+ "t5": {
+  "points": 12951,
+  "median": 5.7,
+  "p90": 17.2,
+  "p95": 21.3,
+  "worst": 53.8,
+  "within_10": 0.6877,
+  "within_15": 0.8645,
+  "worst_at": [
+   511.0,
+   545.0
+  ]
+ },
+ "t6": {
+  "points": 13230,
+  "median": 3.2,
+  "p90": 14.5,
+  "p95": 22.5,
+  "worst": 114.2,
+  "within_10": 0.8358,
+  "within_15": 0.9035,
+  "worst_at": [
+   1840.0,
+   824.0
+  ]
+ },
+ "t7": {
+  "points": 11190,
+  "median": 6.1,
+  "p90": 16.1,
+  "p95": 20.0,
+  "worst": 34.7,
+  "within_10": 0.7154,
+  "within_15": 0.8762,
+  "worst_at": [
+   1575.0,
+   294.0
+  ]
+ },
+ "sizes_mm": {
+  "length": 1921,
+  "width over the grips": 684,
+  "width over the mirrors": 786,
+  "height of the cowl": 1137,
+  "height of the mirrors": 1248,
+  "wheelbase": 1277
+ }
+}

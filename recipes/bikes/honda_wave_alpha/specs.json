@@ -1,0 +1,63 @@
+{
+ "about": "Published sizes, each with where it stands.",
+ "length": {
+  "value": 1.913,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same"
+ },
+ "width": {
+  "value": 0.689,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same"
+ },
+ "height": {
+  "value": 1.076,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "without mirrors"
+ },
+ "wheelbase": {
+  "value": 1.224,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "sets the scale of all cameras"
+ },
+ "clearance": {
+  "value": 0.134,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same"
+ },
+ "seat_height": {
+  "value": 0.77,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same"
+ },
+ "tyres": {
+  "value": "70/90-17M/C 38P and 80/90-17M/C 50P",
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "558 and 576 mm across by their names, which the model has"
+ },
+ "mass": {
+  "value": 96,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "kg"
+ },
+ "tank": {
+  "value": 3.7,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "litres"
+ },
+ "displacement": {
+  "value": 109.2,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "cubic centimetres"
+ },
+ "power_highest": {
+  "value": 6120,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same",
+  "about": "W at 7500 turns a minute"
+ },
+ "gears": {
+  "value": 4,
+  "from": "Honda Viet Nam, page of the model, https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110, read on 24 December 2026; the catalogue of 2024 says the same"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "two wheels"
+ }
+}

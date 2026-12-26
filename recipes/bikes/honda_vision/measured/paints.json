@@ -1,0 +1,35 @@
+{
+ "about": "sRGB. The names are those of Honda Viet Nam's catalogue of December 2025. The first three belong to the sports version that this is; Đỏ xám and Trắng đen belong to the other versions, which have a 14-inch front wheel, 1255 mm between the axles and other decals. The colours are read in the turntable's first pictures and in the catalogue's small ones, between light and shade. Silver and grey were then darkened by eye, until sunlight in the engine showed them as pictures do; between each other they keep the ratio of Honda's pictures, 0.7. Metal and flake are chosen by eye.",
+ "paints": {
+  "Bạc đen": {
+   "pigment": "#a4a6a9",
+   "metal": 0.55,
+   "flake": 0.4,
+   "rough": 0.42
+  },
+  "Đen": {
+   "pigment": "#1d1e20",
+   "metal": 0.3,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "Xám đen": {
+   "pigment": "#8b938d",
+   "metal": 0.1,
+   "flake": 0.1,
+   "rough": 0.3
+  },
+  "Đỏ xám": {
+   "pigment": "#8f1219",
+   "metal": 0.35,
+   "flake": 0.4,
+   "rough": 0.3
+  },
+  "Trắng đen": {
+   "pigment": "#e9eaeb",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.3
+  }
+ }
+}

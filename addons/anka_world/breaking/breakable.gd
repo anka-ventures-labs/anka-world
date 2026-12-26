@@ -12,6 +12,7 @@ extends Node3D
 # `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue. A part may carry a
 # "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks, and a "face": the only side,
 # as a direction in its own space, that wears the skin, as plaster does on a house. The others wear `inside`.
+const Threads := preload("../threads.gd")
 const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
@@ -350,7 +351,7 @@ func _physics_process(_dt: float) -> void:
 	_tidy()
 	for late in _late.duplicate():
 		if not WorkerThreadPool.is_task_completed(late[0]): continue
-		WorkerThreadPool.wait_for_task_completion(late[0])
+		Threads.finish(late[0])
 		_late.erase(late)
 		if chunks.has(late[2]): _shake(late[1], late[2], late[3], late[4], late[5], late[6], late[7], late[8])
 	# However many blows, a lump is taken apart and made anew once a frame.
@@ -384,7 +385,7 @@ func _weigh_all() -> void:
 
 
 func _exit_tree() -> void:
-	for late in _late: WorkerThreadPool.wait_for_task_completion(late[0])
+	for late in _late: Threads.finish(late[0])
 	_late.clear()
 	_waiting.clear()
 

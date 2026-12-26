@@ -1,0 +1,63 @@
+{
+ "about": "Published figures, each with where it stands. VinFast's paper for the Minio Green at hand is a warranty booklet and has no sizes; these are from the taxi company and the press. Metres, kilograms, kilowatts, km/h.",
+ "length": {
+  "value": 3.09,
+  "from": "greensm.com and vnreview.vn, read through a search extract",
+  "about": "the model has 3.15 with its bumper's lower lip"
+ },
+ "width": {
+  "value": 1.496,
+  "from": "the same two",
+  "about": "without the mirrors. The scale across the car is set by it. The model has 1.55 over the wheel arches, some 5 cm too much"
+ },
+ "height": {
+  "value": 1.625,
+  "from": "vnreview.vn and Autocar India, read through a search extract; greensm.com says 1.629, others 1.659 and 1.663",
+  "about": "the model has 1.62 with its aerial"
+ },
+ "wheelbase": {
+  "value": 2.065,
+  "from": "vnreview.vn, read through a search extract",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's 1.42 and 1.43, middle to middle, are assumed from the width and the solved hub nuts"
+ },
+ "clearance": {
+  "value": 0.155,
+  "from": "oto.com.vn, read through a search extract",
+  "about": "not checked"
+ },
+ "kerb_weight": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "power": {
+  "value": 20,
+  "from": "vnreview.vn, read through a search extract; an Indonesian report says 12 kW",
+  "about": ""
+ },
+ "torque": {
+  "value": 65,
+  "from": "bonbanh.com, read through a search extract",
+  "about": "newton metres"
+ },
+ "top_speed": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "tyres": {
+  "value": "155/65 R13",
+  "from": "press, read through a search extract",
+  "about": "four nuts, pressed steel wheel with eight slots, counted"
+ },
+ "wheel": {
+  "value": 0.3302,
+  "from": "13 inches, as above",
+  "about": ""
+ }
+}

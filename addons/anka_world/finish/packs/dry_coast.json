@@ -1,0 +1,357 @@
+{
+ "like": "base",
+ "town": {"lay_by": ["residential", "unclassified"]},
+ "life": {
+  "park": "road",
+  "bikes": 0.35,
+  "shares": {"volvo_s90": 0.8, "wrangler_jk": 0.6, "defender_110": 0.6, "porsche_930": 0.45, "vw_t1": 0.45},
+  "assets": [
+   "assets/people/walkers_west",
+   "assets/goods/shops",
+   "assets/cars/volvo_s90",
+   "assets/cars/wrangler_jk",
+   "assets/cars/porsche_930",
+   "assets/cars/vw_t1",
+   "assets/bikes/vinfast_evo200"
+  ]
+ },
+ "about": "A town on a coast with dry summers: thick plastered or stone houses with shutters and tiled roofs, worn pale asphalt, stone slabs, few trees in tubs and rows.",
+ "from": "stand-in: estimated by eye from pictures of Mediterranean towns",
+ "sky": {"clouds": 0.55, "high": 0.5, "aerosol_depth": 0.12},
+ "ground": {
+  "rows": {
+   "road": {"low": [0.21, 0.205, 0.2], "high": [0.51, 0.5, 0.48]},
+   "pavement": {"joint": [0.6, 0.4, 0.008, 0.5], "low": [0.38, 0.37, 0.35], "high": [0.6, 0.585, 0.555], "stone": [0.45, 0.43, 0.39, 0.16], "dirt": 0.65},
+   "path": {"joint": [0.5, 0.33, 0.009, 0.5], "stone": [0.42, 0.41, 0.37, 0.2], "low": [0.3, 0.295, 0.285], "high": [0.52, 0.51, 0.49]},
+   "soil": {"low": [0.36, 0.3, 0.21], "high": [0.62, 0.54, 0.41]},
+   "grass": {"low": [0.24, 0.24, 0.12], "high": [0.5, 0.47, 0.27]}
+  },
+  "wild": "yard"
+ },
+ "walls": {
+  "dress": {"house": {"ac": 0.3, "washing": 0.45, "plants": 0.4, "shut": 0.2, "screen": 0.0}, "palazzo": {"washing": 0.25, "plants": 0.45, "shut": 0.1, "screen": 0.0}},
+  "kinds": {
+   "p shop": {
+    "left": 0.55,
+    "right": 0.55,
+    "sill": 0.08,
+    "head": 1.05,
+    "deep": 0.35,
+    "panes": 2,
+    "transom": 2.6,
+    "room": 9.0,
+    "shelves": 0.8,
+    "lit": 1.6,
+    "hood": 0.62,
+    "hood_out": 0.1,
+    "hood_slot": "sign",
+    "wall": "base",
+    "inner": "base",
+    "surround": 0.0,
+    "pilaster": 0.55,
+    "pilaster_out": 0.08,
+    "capital": 0.28,
+    "plinth": 0.55,
+    "frame": 0.07
+   },
+   "p shop awning": {
+    "left": 0.55,
+    "right": 0.55,
+    "sill": 0.08,
+    "head": 1.05,
+    "deep": 0.35,
+    "panes": 2,
+    "transom": 2.6,
+    "room": 9.0,
+    "shelves": 0.8,
+    "lit": 1.6,
+    "hood": 0.62,
+    "hood_out": 0.1,
+    "hood_slot": "sign",
+    "wall": "base",
+    "inner": "base",
+    "awning": 1.25,
+    "awning_drop": 0.5,
+    "pilaster": 0.55,
+    "pilaster_out": 0.08,
+    "capital": 0.28,
+    "plinth": 0.55,
+    "frame": 0.07
+   },
+   "p roller": {
+    "left": 0.55,
+    "right": 0.55,
+    "head": 1.05,
+    "deep": 0.3,
+    "back": "shutter",
+    "room": 9.0,
+    "shelves": 0.8,
+    "lit": 1.6,
+    "hood": 0.62,
+    "hood_out": 0.1,
+    "hood_slot": "sign",
+    "wall": "base",
+    "inner": "base",
+    "pilaster": 0.55,
+    "pilaster_out": 0.08,
+    "capital": 0.28,
+    "plinth": 0.55
+   },
+   "p portal": {
+    "left": 0.8,
+    "right": 0.8,
+    "head": 0.55,
+    "arch": 0.95,
+    "deep": 0.5,
+    "back": "shutter",
+    "room": 5.0,
+    "surround": 0.28,
+    "wall": "base",
+    "inner": "trim",
+    "pilaster": 0.55,
+    "pilaster_out": 0.08,
+    "capital": 0.28,
+    "plinth": 0.55
+   },
+   "p noble": {
+    "left": 0.95,
+    "right": 0.95,
+    "sill": 0.02,
+    "head": 0.95,
+    "deep": 0.24,
+    "panes": 2,
+    "transom": 2.3,
+    "room": 4.5,
+    "surround": 0.17,
+    "crown": "triangle",
+    "crown_high": 0.5,
+    "out": 0.75,
+    "slab": 0.13,
+    "rail": "iron",
+    "rail_high": 1.0,
+    "bracket": 0.34,
+    "leaves": 0.0,
+    "course_high": 0.16,
+    "course_out": 0.12,
+    "frame": 0.07
+   },
+   "p noble bow": {
+    "left": 0.95,
+    "right": 0.95,
+    "sill": 0.02,
+    "head": 0.95,
+    "deep": 0.24,
+    "panes": 2,
+    "transom": 2.3,
+    "room": 4.5,
+    "surround": 0.17,
+    "crown": "arch",
+    "crown_high": 0.42,
+    "out": 0.75,
+    "slab": 0.13,
+    "rail": "iron",
+    "rail_high": 1.0,
+    "bracket": 0.34,
+    "course_high": 0.16,
+    "course_out": 0.12,
+    "frame": 0.07
+   },
+   "p upper": {
+    "left": 0.98,
+    "right": 0.98,
+    "sill": 0.02,
+    "head": 0.75,
+    "deep": 0.22,
+    "panes": 2,
+    "transom": 2.2,
+    "room": 4.5,
+    "surround": 0.14,
+    "crown": "flat",
+    "leaves": 0.5,
+    "rail": "bars",
+    "rail_high": 1.0,
+    "course_high": 0.12,
+    "course_out": 0.07,
+    "frame": 0.07
+   },
+   "p top": {
+    "left": 1.0,
+    "right": 1.0,
+    "sill": 0.85,
+    "head": 0.55,
+    "deep": 0.2,
+    "panes": 2,
+    "room": 4.0,
+    "surround": 0.12,
+    "leaves": 0.48,
+    "course_high": 0.1,
+    "course_out": 0.06,
+    "frame": 0.07
+   },
+   "p corner": {"back": "blind", "quoin": 0.5, "wall": "wall"},
+   "p foot": {"back": "blind", "wall": "base", "plinth": 0.55, "pilaster": 0.4, "pilaster_out": 0.08, "capital": 0.28},
+   "p frieze": {"back": "blind", "cornice": 0.62, "cornice_out": 0.62, "dentil": 0.13},
+   "shop": {"hood": 0.48, "hood_out": 0.1},
+   "roller": {"hood": 0.48, "hood_out": 0.1}
+  },
+  "signs": [
+   {"say": "Bar", "under": "Caffè · Gelato", "trade": "cafe"},
+   {"say": "FARMACIA", "trade": "pharmacy"},
+   {"say": "Panificio", "trade": "bakery"},
+   {"say": "TABACCHI", "trade": "books"},
+   {"say": "Alimentari", "under": "Salumi e formaggi", "trade": "grocer"},
+   {"say": "Trattoria", "under": "Cucina casalinga", "trade": "restaurant"},
+   {"say": "FERRAMENTA", "under": "Vernici", "trade": "hardware"},
+   {"say": "Sartoria", "trade": "clothes"},
+   {"say": "EDICOLA", "trade": "books"},
+   {"say": "Abbigliamento", "trade": "clothes"},
+   {"say": "CASALINGHI", "trade": "kitchen"},
+   {"say": "Pasticceria", "trade": "bakery"},
+   {"say": "FRUTTA E VERDURA", "trade": "grocer"},
+   {"say": "ELETTRONICA", "trade": "electronics"},
+   {"say": "Parrucchiere", "trade": "salon"},
+   {"say": "AMBULATORIO", "trade": "clinic"}
+  ],
+  "usual": "house",
+  "palettes": {
+   "palazzo red": {
+    "like": "ochre",
+    "wall": ["#a95f47", "plaster"],
+    "accent": ["#a0583f", "plaster"],
+    "trim": ["#b3aa9a", "stone"],
+    "base": ["#77726a", "stone"],
+    "louvre": ["#4a5a45", "metal"],
+    "rail": ["#2b2b2a", "metal"],
+    "age": 0.75
+   },
+   "palazzo ochre": {
+    "like": "ochre",
+    "wall": ["#c49a58", "plaster"],
+    "accent": ["#bb9150", "plaster"],
+    "trim": ["#a9a296", "stone"],
+    "base": ["#7c776e", "stone"],
+    "rail": ["#2b2b2a", "metal"],
+    "age": 0.7
+   },
+   "palazzo pale": {
+    "like": "ochre",
+    "wall": ["#cfc3a8", "plaster"],
+    "accent": ["#c6b99d", "plaster"],
+    "trim": ["#a29b8f", "stone"],
+    "base": ["#807b72", "stone"],
+    "louvre": ["#5a4a3b", "metal"],
+    "rail": ["#2b2b2a", "metal"],
+    "age": 0.6
+   },
+   "ochre": {
+    "like": "base",
+    "wall": ["#c59a5d", "plaster"],
+    "accent": ["#bd9156", "plaster"],
+    "trim": ["#d5cbb8", "plaster"],
+    "louvre": ["#46583f", "metal"],
+    "door": ["#4b3626", "metal"],
+    "base": ["#8a857b", "stone"],
+    "age": 0.7
+   },
+   "rose": {"like": "ochre", "wall": ["#bd8067", "plaster"], "accent": ["#b47860", "plaster"], "louvre": ["#5a4a3b", "metal"]},
+   "cream": {"like": "ochre", "wall": ["#d3c5a5", "plaster"], "accent": ["#cabb9a", "plaster"], "age": 0.55},
+   "white": {"like": "ochre", "wall": ["#d8d3c8", "plaster"], "accent": ["#d0cabd", "plaster"], "louvre": ["#4d6b7a", "metal"], "age": 0.45},
+   "stone": {"like": "ochre", "wall": ["#a79c86", "stone"], "accent": ["#a0957f", "stone"], "louvre": ["#5b5447", "metal"], "age": 0.8}
+  },
+  "styles": {
+   "palazzo": {
+    "storey": 3.9,
+    "parapet": 0.7,
+    "palettes": ["palazzo red", "palazzo ochre", "palazzo pale", "palazzo pale"],
+    "face": "wide",
+    "unit": 15.0,
+    "zones": [
+     {
+      "floors": 1,
+      "height": 4.7,
+      "rows": {
+       "front": {"ends": [["p foot", 0.55]], "repeat": [[["p shop", "p roller", "p shop awning", "p shop", "p portal"], 3.5]], "plain": "p foot", "least": 0.5},
+       "side": "blind",
+       "party": "blind accent",
+       "corner": {"ends": [["p foot", 0.55]], "repeat": [[["p shop", "p foot", "p roller", "p portal"], 3.5]], "least": 0.4, "plain": "p foot"}
+      }
+     },
+     {
+      "floors": 1,
+      "height": 4.2,
+      "rows": {
+       "front": {"ends": [["p corner", 0.6]], "repeat": [["p noble", 3.5], ["p noble bow", 3.5]], "plain": "blind", "least": 0.5},
+       "side": {"ends": [["p corner", 0.6]], "repeat": [["blind", 2.0], ["p upper", 3.4]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["p corner", 0.6]], "repeat": [["p noble", 3.5], ["p noble bow", 3.5]], "plain": "blind", "least": 0.5}
+      }
+     },
+     {
+      "floors": 1,
+      "height": 3.8,
+      "rows": {
+       "front": {"ends": [["p corner", 0.6]], "repeat": [["p upper", 3.5]], "plain": "blind", "least": 0.5},
+       "side": {"ends": [["p corner", 0.6]], "repeat": [["blind", 2.0], ["p upper", 3.4]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["p corner", 0.6]], "repeat": [["p upper", 3.5]], "plain": "blind", "least": 0.5}
+      }
+     },
+     {
+      "rows": {
+       "front": {"ends": [["p corner", 0.6]], "repeat": [["p top", 3.5]], "plain": "blind", "least": 0.5},
+       "side": {"ends": [["p corner", 0.6]], "repeat": [["blind", 2.0], ["p top", 3.4]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["p corner", 0.6]], "repeat": [["p top", 3.5]], "plain": "blind", "least": 0.5}
+      }
+     }
+    ],
+    "crown": {"front": "p frieze", "side": "p frieze", "party": "blind"},
+    "roof": [{"kind": "hip", "pitch": 18, "over": 0.35, "fill": 0.72, "on": "top", "whole": true}]
+   },
+   "house": {
+    "storey": 3.6,
+    "parapet": 0.5,
+    "palettes": ["ochre", "rose", "cream", "cream", "white", "stone"],
+    "face": "wide",
+    "unit": 11.0,
+    "zones": [
+     {
+      "floors": 1,
+      "height": 4.3,
+      "rows": {
+       "front": {"repeat": [[["shop", "roller", "entry", "shop"], 3.4]], "plain": "blind", "least": 0.5},
+       "side": "blind",
+       "party": "blind accent",
+       "corner": {"repeat": [[["blind", "shop", "entry", "roller", "blind"], 3.6]], "least": 0.3, "plain": "blind"}
+      }
+     },
+     {
+      "rows": {
+       "front": {"ends": [["blind", 0.4]], "repeat": [[["shutter window", "shutter window", "villa balcony"], 3.1]], "plain": "blind", "least": 0.5},
+       "side": {"ends": [["blind", 1.0]], "repeat": [["blind", 2.0], ["shutter window", 3.0]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["shutter window", "shutter window", "blind"], 3.3]], "least": 0.4, "plain": "blind"}
+      }
+     }
+    ],
+    "crown": {"front": "cornice", "side": "cornice", "party": "blind"},
+    "roof": [{"kind": "hip", "pitch": 18, "over": 0.35, "fill": 0.72, "on": "top", "whole": true}]
+   },
+   "low": {
+    "like": "house",
+    "zones": [{"rows": {"front": {"repeat": [[["entry", "shutter window", "roller"], 3.0]], "plain": "blind", "least": 0.5}, "side": "blind", "party": "blind accent"}}]
+   }
+  },
+  "choose": [{"height": [0, 4.5], "style": {"low": 1}}, {"height": [9.5, 999], "style": {"palazzo": 1, "house": 1}}, {"style": {"house": 3, "palazzo": 0.6}}]
+ },
+ "plants": {"street": {"kinds": {"street": 3.0, "palm": 1.0}, "every": 9.0, "share": 0.75}, "yard": {"kinds": {"street": 2.0, "palm": 0.5, "shrub": 3.0}}, "tubs": {"share": 0.4}},
+ "things": {
+  "company": {
+   "menus": [
+    {"title": "Menù", "lines": [["Caffè", "1,20"], ["Cappuccino", "1,80"], ["Cornetto", "1,50"], ["Panino", "4,50"], ["Spritz", "5,00"]]},
+    {"title": "Oggi", "lines": [["Pasta", "9,00"], ["Insalata", "7,00"], ["Pesce", "14,00"], ["Acqua", "2,00"]]}
+   ]
+  },
+  "litter": {"per_ten_metres": 2.0, "tones": [[0.5, 0.42, 0.26], [0.36, 0.28, 0.17], [0.56, 0.5, 0.34]]}
+ }
+}

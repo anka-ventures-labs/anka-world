@@ -7,8 +7,9 @@ another module. Whoever is handed a thing and asks it something, as `audio/car_s
 A new module gets its row here, `| [name](name/README.md) | What it is |`. Which layer? One that serves whatever stands there, with light, weather, sound, picture, finish, measure, keys or feet, is a basic. One that
 is about things of one kind, or of several that have nothing to do with each other, is a thing. One that joins several kinds and keeps them going is a system. What knows a name, a coordinate or a story belongs to the place.
 
-What lies loose beside this page is no module, needs none, and is there for all: `origin.gdshaderinc` for patterns in a world that moves, `pictures.gd` for pictures from files, `threads.gd` for work on other threads, `matter.gd` with
-`matter.json` for what things are made of, `underfoot.gd`, which says what may be asked of the ground, and `blow.gd`, which says what a blow is and how whatever is hit answers.
+What lies loose beside this page is no module, needs none, and is there for all: `origin.gdshaderinc` for patterns in a world that moves, `finite.gdshaderinc` for places on the horizon that have no value, `pictures.gd` for pictures from files, `threads.gd` for work on other threads, `matter.gd` with
+`matter.json` for what things are made of, `underfoot.gd`, which says what may be asked of the ground, `blow.gd`, which says what a blow is and how whatever is hit answers, `surroundings.gd` for what paint and glass mirror, and
+`lamplight.gdshaderinc` for the light of street lamps on whatever they reach.
 
 ## Basics
 
@@ -40,13 +41,15 @@ What stands, grows, moves or is met, each for itself.
 | [breaking](breaking/README.md) | Panes, crates and walls that come apart where they are hit |
 | [fronts](fronts/README.md) | Fronts and roofs for every building of a town |
 | [handling](handling/README.md) | Doors, curtains, taps, seats and small things to pick up |
+| [lagoon](lagoon/README.md) | Lakes, canals and pools with sloping shores |
 | [landscape](landscape/README.md) | Ground from a grid of heights, as far as one sees |
 | [outlook](outlook/README.md) | The view out of a window high up |
+| [paving](paving/README.md) | The level ground of a town: asphalt, pavers, kerbs, lawn and road paint from one table |
 | [people](people/README.md) | Skin, hair and clothes, and those who stand, sit and lie about |
 | [planting](planting/README.md) | Trees, shrubs and lawn known by place and kind |
 | [props](props/README.md) | Benches, lamps, boats, cables and beach things from their dimensions |
 | [reacting](reacting/README.md) | People who feel it when they are hit |
-| roadside | What stands along a street. Only its lamplight so far |
+| [roadside](roadside/README.md) | What stands along streets, on beaches and in parks, out of numbers |
 | [shore](shore/README.md) | Sand that was walked on, and what the tide left |
 | [stones](stones/README.md) | Scanned stones laid where a place has them |
 | [vegetation](vegetation/README.md) | Wild plants and litter near the eye, from a map of cover |
@@ -60,6 +63,7 @@ Several kinds of things, joined and kept going.
 
 | Module | Is |
 | --- | --- |
+| [finish](finish/README.md) | A mapped town that opens with aged ground, weathered fronts, stocked shops, trees and litter |
 | [onward](onward/README.md) | A road longer than one place, driven without a stop |
 | [streets](streets/README.md) | A town out of a map: its lanes, its traffic, the player's car, its car parks and bridges, and the ground under all of them |
 

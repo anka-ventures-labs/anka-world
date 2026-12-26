@@ -1,0 +1,338 @@
+{
+ "version": 1,
+ "id": "toyota_vios",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.441,
+  1.748,
+  1.474
+ ],
+ "ends": [
+  2.189,
+  2.252
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.7375,
+    0.2975,
+    -1.275
+   ],
+   "radius": 0.2975
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.7375,
+    0.2975,
+    -1.275
+   ],
+   "radius": 0.2975
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.73,
+    0.2975,
+    1.275
+   ],
+   "radius": 0.2975
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.73,
+    0.2975,
+    1.275
+   ],
+   "radius": 0.2975
+  },
+  "door-fl": {
+   "role": "door",
+   "pivot": [
+    -0.8,
+    0.62,
+    -0.86
+   ],
+   "angle": -1.12
+  },
+  "door-fr": {
+   "role": "door",
+   "pivot": [
+    0.8,
+    0.62,
+    -0.86
+   ],
+   "angle": 1.12
+  },
+  "door-rl": {
+   "role": "door",
+   "pivot": [
+    -0.82,
+    0.62,
+    0.25
+   ],
+   "angle": -1.12
+  },
+  "door-rr": {
+   "role": "door",
+   "pivot": [
+    0.82,
+    0.62,
+    0.25
+   ],
+   "angle": 1.12
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e2e3e2",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.34
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.1
+  },
+  "rearscreen": {
+   "kind": "glass",
+   "passes": 0.1
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#232425",
+   "rough": 0.55,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#070708",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "grille": {
+   "kind": "trim",
+   "pigment": "#101112",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#b9bbbd",
+   "rough": 0.28,
+   "metal": 0.85
+  },
+  "rimdark": {
+   "kind": "trim",
+   "pigment": "#141518",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#c9ccd0",
+   "rough": 0.14,
+   "metal": 1.0
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#a9acb0",
+   "rough": 0.24,
+   "metal": 0.8
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#9aa0a6",
+   "rough": 0.04,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#8c0f0c",
+   "rough": 0.18,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#5a5f66",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#aeb2b6",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#7d0b08",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#6b0a07",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "taillens": {
+   "kind": "trim",
+   "pigment": "#560608",
+   "rough": 0.08,
+   "metal": 0.0
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#b9bcbf",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4b2ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4b2ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4b2ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4b2ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.45,
+    -2.204
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.8,
+    2.222
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": -0.32,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": true,
+  "beam": {
+   "at": [
+    0,
+    0.74,
+    -2.2
+   ],
+   "reach": 30.0,
+   "low": 0.18
+  },
+  "glow": {
+   "front": [
+    0.62,
+    0.76,
+    -1.95
+   ],
+   "rear": [
+    0.62,
+    0.92,
+    2.1
+   ]
+  }
+ },
+ "driver": [
+  -0.36,
+  1.16,
+  0.16
+ ],
+ "credit": "Toyota Vios, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/toyota_vios. Not made or endorsed by Toyota",
+ "paints": {
+  "White": {
+   "pigment": "#e2e3e2",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "Silver": {
+   "pigment": "#a6a8aa",
+   "metal": 0.65,
+   "flake": 0.5
+  },
+  "Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25
+  },
+  "Red": {
+   "pigment": "#8c0e17",
+   "metal": 0.4,
+   "flake": 0.45
+  },
+  "Beige": {
+   "pigment": "#94866f",
+   "metal": 0.6,
+   "flake": 0.5
+  }
+ },
+ "share": 3.0
+}

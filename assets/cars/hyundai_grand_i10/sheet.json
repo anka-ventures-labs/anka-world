@@ -1,0 +1,372 @@
+{
+ "version": 1,
+ "id": "hyundai_grand_i10",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  3.749,
+  1.658,
+  1.518
+ ],
+ "ends": [
+  1.889,
+  1.86
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.7395,
+    0.2851,
+    -1.2125
+   ],
+   "radius": 0.28505
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.7395,
+    0.2851,
+    -1.2125
+   ],
+   "radius": 0.28505
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.745,
+    0.2851,
+    1.2125
+   ],
+   "radius": 0.28505
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.745,
+    0.2851,
+    1.2125
+   ],
+   "radius": 0.28505
+  },
+  "door-fl": {
+   "role": "door",
+   "pivot": [
+    -0.76,
+    0.65,
+    -0.85
+   ],
+   "angle": -1.12
+  },
+  "door-fr": {
+   "role": "door",
+   "pivot": [
+    0.76,
+    0.65,
+    -0.85
+   ],
+   "angle": 1.12
+  },
+  "door-rl": {
+   "role": "door",
+   "pivot": [
+    -0.77,
+    0.65,
+    0.2
+   ],
+   "angle": -1.12
+  },
+  "door-rr": {
+   "role": "door",
+   "pivot": [
+    0.77,
+    0.65,
+    0.2
+   ],
+   "angle": 1.12
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e6e8e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "roof": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e6e8e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.72
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.2,
+   "ahead": [
+    0.62,
+    0.6
+   ]
+  },
+  "rearscreen": {
+   "kind": "glass",
+   "passes": 0.2
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#2b2c2e",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.7
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#070708",
+   "rough": 0.2,
+   "metal": 0.0
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "grille": {
+   "kind": "trim",
+   "pigment": "#17181a",
+   "rough": 0.42,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#b4b7bb",
+   "rough": 0.3,
+   "metal": 0.85
+  },
+  "rimgrey": {
+   "kind": "trim",
+   "pigment": "#5d5e61",
+   "rough": 0.38,
+   "metal": 0.6
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8a8c8f",
+   "rough": 0.35,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#c9ccd0",
+   "rough": 0.14,
+   "metal": 1.0
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#b9bcc0",
+   "rough": 0.22,
+   "metal": 0.8
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#8d0f0c",
+   "rough": 0.22,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#5a5e64",
+   "glow": "#fff1dc",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#7a0906",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#5e0906",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#b4b7ba",
+   "glow": "#fff1dc",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b3703a",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b3703a",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#aaa49c",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#aaa49c",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.488,
+    -1.88
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.44,
+    1.854
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    0.78,
+    -1.95
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.62,
+    0.78,
+    -1.62
+   ],
+   "rear": [
+    0.62,
+    0.92,
+    1.7
+   ]
+  }
+ },
+ "driver": [
+  -0.33,
+  1.2,
+  0.1
+ ],
+ "credit": "Hyundai Grand i10, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/hyundai_grand_i10. Not made or endorsed by Hyundai",
+ "paints": {
+  "Polar White": {
+   "pigment": "#e6e8e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Typhoon Silver": {
+   "pigment": "#a4a7aa",
+   "metal": 0.65,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Fiery Red": {
+   "pigment": "#a01016",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Star Dust": {
+   "pigment": "#3f424c",
+   "metal": 0.55,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Marina Blue": {
+   "pigment": "#1d5f8c",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Flame Orange": {
+   "pigment": "#c9661a",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

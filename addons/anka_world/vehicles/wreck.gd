@@ -14,6 +14,7 @@ extends RefCounted
 ## windscreen as long as there is room before it. See README.md for the tests.
 
 const Bodywork := preload("../dressing/bodywork.gd")
+const Folder := preload("folder.gd")
 
 signal changed
 ## what: "tempered", "laminated", "lens", "tyre". `box` in the car's space.
@@ -131,9 +132,11 @@ func hit(blow: Dictionary, place: Transform3D) -> Dictionary:
 		"blast":
 			# The wave pushes a whole side, and takes every pane that sees it.
 			came.crush = _press(at, way, blow.push * blow.push / (2.0 * PANEL), {"wide": 0.5, "low": at.y - 0.4, "high": at.y + 0.4, "skin": true}, came)
+			# Seen from where it went off, if that is said, or else from where it met the car, which only the nearest panes face.
+			var eye: Vector3 = to * (blow.from as Vector3) if blow.has("from") else at
 			for i in form.panes.size():
 				var pane: Dictionary = form.panes[i]
-				if (pane.box.get_center() - at).normalized().dot(pane.normal) < 0.0 and blow.get("share", 0.0) > (0.12 if pane.what == "tempered" else 0.4): _lose(i, came)
+				if (pane.box.get_center() - eye).normalized().dot(pane.normal) < 0.0 and blow.get("share", 0.0) > (0.12 if pane.what == "tempered" else 0.4): _lose(i, came)
 		"blunt": came.crush = _point(at, way, energy, came)
 		_: _point(at, way, energy, came, true)
 	if came.crush > 0.0 or came.broke or came.flat: changed.emit()
@@ -585,18 +588,20 @@ func _pages() -> Array[Image]:
 
 # --- what a car is made of, once for each folder
 
-## From the light copy of a car and its sheet: {from, step, many: the grid, size, near: how far the metal of each column is from each face, top, room: from each face to the cabin,
+## From the light copy of a car, whose nodes have the names of wheels, hubs and doors (tools/vehicles/parts.py), and its sheet: {from, step, many: the grid, size, near: how far the metal of each column is from each face, top, room: from each face to the cabin,
 ## panes: [{finish, what, box, normal}], holds: finishes of glass that cracks and stays, wheels, crush}.
 static func shape_of(folder: String) -> Dictionary:
 	if _forms.has(folder): return _forms[folder]
-	var path := folder.path_join("far.glb.bin")
+	# One that builds on another has its own copy, or else the base's.
+	var path := "" if Folder.wrong(folder) else Folder.files(folder, "far.glb.bin")[0]
 	var out := {}
 	_forms[folder] = out
 	if not FileAccess.file_exists(path):
 		push_error("No light copy of %s, so nothing bends it" % folder)
 		return out
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
+	var sheet := Folder.sheet(folder)
 	var model := Bodywork.read(path)
+	Folder.fit(model, sheet, null)
 	var points := PackedVector3Array()
 	out.panes = []
 	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -611,6 +616,8 @@ static func shape_of(folder: String) -> Dictionary:
 	model.free()
 	var box := AABB(points[0], Vector3.ZERO)
 	for p in points: box = box.expand(p)
+	# A bull bar is too thin for a light copy, but the wall meets it first. far.py writes down how far the metal of the whole car reaches.
+	for corner in _said(path).get("box", []): box = box.expand(Vector3(corner[0], corner[1], corner[2]))
 	var many := Vector3i((box.size / STEP).ceil()) + Vector3i.ONE
 	var step := box.size / Vector3(many - Vector3i.ONE)
 	out.merge({"from": box.position, "size": box.size, "many": many, "step": step, "crush": sheet.get("crush", {}), "wheels": {}})
@@ -666,6 +673,14 @@ static func shape_of(folder: String) -> Dictionary:
 	return out
 
 
+# What the file says about the whole of it.
+static func _said(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	file.seek(12)
+	var plan = JSON.parse_string(file.get_buffer(file.get_32() + 4).slice(4).get_string_from_utf8())
+	return plan.get("asset", {}).get("extras", {}) if plan is Dictionary else {}
+
+
 # Its corners, and places between them where they lie far apart: the side of a van is two triangles.
 static func _cover(all: PackedVector3Array, points: PackedVector3Array, index: PackedInt32Array) -> void:
 	all.append_array(points)
@@ -688,7 +703,12 @@ static func _panes(all: Array, finish: String, row: Dictionary, points: PackedVe
 		var key := Vector3i((points[i] * 500.0).round())
 		of[i] = place.get_or_add(key, i)
 	var root := of.duplicate()
+	# How much a corner says about where its pane looks: the area of the triangles at it. Counted one by one, many small triangles along a rim outvoted the glass.
+	var weigh := PackedFloat32Array()
+	weigh.resize(points.size())
 	for t in range(0, index.size(), 3):
+		var area := (points[index[t + 1]] - points[index[t]]).cross(points[index[t + 2]] - points[index[t]]).length()
+		for k in 3: weigh[index[t + k]] += area
 		var a := _root(root, of[index[t]])
 		for other in [index[t + 1], index[t + 2]]:
 			var b := _root(root, of[other])
@@ -698,7 +718,7 @@ static func _panes(all: Array, finish: String, row: Dictionary, points: PackedVe
 		var r := _root(root, of[i])
 		if not found.has(r): found[r] = {"finish": finish, "box": AABB(points[i], Vector3.ZERO), "normal": Vector3.ZERO, "what": "lamp" if row.kind == "lamp" else "lens" if row.get("lamp", false) else "tempered"}
 		found[r].box = found[r].box.expand(points[i])
-		found[r].normal += normals[i]
+		found[r].normal += normals[i] * weigh[i]
 	var own := []
 	for one in found.values():
 		var kept := false

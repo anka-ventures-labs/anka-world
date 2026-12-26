@@ -108,6 +108,27 @@ func run():
 	check(Atmosphere.luminance(thick.direct(high.y)) < Atmosphere.luminance(clean.direct(high.y)), "Aerosol dims the sun")
 	check(Atmosphere.luminance(thick.skylight(high)) > Atmosphere.luminance(clean.skylight(high)), "Aerosol brightens the sky")
 
+	# A hazy winter morning against photons counted one by one, tests/sky_photons.py: at right angles to the sun and away from it.
+	var smog = Atmosphere.new({"aerosol_depth": 0.45, "aerosol_angstrom": 1.34, "aerosol_albedo": 0.85, "mie_anisotropy": 0.65, "mie_height": 0.8, "scattering": 2})
+	check(air.again.is_empty() and air.mie_extinction == Vector3.ONE * (0.1 / 1.2), "Nothing changes for whoever does not ask")
+	var morning := Vector3(0.0, sin(deg_to_rad(32.0)), cos(deg_to_rad(32.0)))
+	var counted := [
+		[0.117, Vector3(0.155, 0.146, 0.141), Vector3(0.101, 0.107, 0.105)], [0.317, Vector3(0.12, 0.137, 0.172), Vector3(0.078, 0.105, 0.131)],
+		[0.517, Vector3(0.093, 0.118, 0.158), Vector3(0.058, 0.084, 0.124)], [0.817, Vector3(0.072, 0.095, 0.135), Vector3(0.046, 0.066, 0.104)],
+		[0.983, Vector3(0.07, 0.093, 0.128), Vector3(0.056, 0.077, 0.113)]]
+	var mean := Vector3.ZERO
+	for row in counted:
+		for i in 2:
+			var turn: float = [PI * 0.5, deg_to_rad(172.0)][i]
+			var out := sqrt(1.0 - row[0] * row[0])
+			var share_: Vector3 = smog.radiance(Vector3(sin(turn) * out, row[0], cos(turn) * out), morning) / row[1 + i]
+			mean += share_ / 10.0
+			check(share_[share_.min_axis_index()] > 0.82 and share_[share_.max_axis_index()] < 1.15, "Hazy sky at %s: %s of what was counted" % [row[0], share_])
+	check(mean[mean.min_axis_index()] > 0.92 and mean[mean.max_axis_index()] < 1.05, "Hazy sky, on the whole %s" % mean)
+	var sunk: Vector3 = smog.direct(morning.y) * morning.y
+	check((sunk - Vector3(0.252, 0.175, 0.102)).length() < 0.015, "Sun through haze %s" % sunk)
+	check(smog.ground_extinction().z > smog.ground_extinction().x * 1.7, "Blue is lost first")
+
 	var noon_energy := {}
 	for region in REGIONS:
 		var rig = Rig.new()
@@ -223,6 +244,25 @@ func run():
 		check(rig.overcast_light.y > 0.0 and rig.sky_material.get_shader_parameter("anka_overcast") == 1.0
 				and rig.sky_material.get_shader_parameter("anka_cloud_amount") == 0.0, label + " cloud deck")
 		check(rig.sky_material.get_shader_parameter("anka_sun_radiance") == Vector3.ZERO, label + " sun through full cloud")
+		# How bright a closed sky is shown is a word of the place. By sun and by night it says nothing.
+		var usual: float = rig.profile.overcast_gain
+		var seen := {}
+		for more in [1.0, 2.0]:
+			rig.profile.overcast_gain = usual * more
+			for when in [["sun", afternoon, 0.0], ["cloud", afternoon, 1.0], ["night", Vector3(0.4, -0.8, 0.2).normalized(), 1.0]]:
+				rig._solved = Vector3.INF
+				rig.sun_direction = when[1]
+				rig.cover = when[2]
+				rig.update_light()
+				seen[[when[0], more]] = [rig.sky_light().length(), rig.sun_energy, rig.environment.ambient_light_color.srgb_to_linear().get_luminance() * rig.environment.ambient_light_energy, rig.environment.tonemap_exposure]
+		rig.profile.overcast_gain = usual
+		rig._solved = Vector3.INF
+		rig.sun_direction = afternoon
+		for when in ["sun", "night"]:
+			for i in 4: check(absf(seen[[when, 1.0]][i] - seen[[when, 2.0]][i]) <= 0.002 * maxf(seen[[when, 1.0]][i], 1e-3), "%s: overcast_gain changes the %s, %s and %s" % [label, when, seen[[when, 1.0]], seen[[when, 2.0]]])
+		check(absf(seen[["cloud", 2.0]][0] / seen[["cloud", 1.0]][0] - 2.0) < 0.05, "%s: twice the gain is not twice as bright under cloud: %s, %s" % [label, seen[["cloud", 1.0]], seen[["cloud", 2.0]]])
+		# The light of the sky gathered evenly, for a place that says so: no uniform fill under cloud, and by sun and by night the same as ever.
+		_even(rig, afternoon, label)
 		# A deck high above the ground keeps the sun after it has set below.
 		rig.cover = 0.0
 		var gone := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
@@ -254,3 +294,61 @@ func run():
 	await process_frame
 	print("anka lighting ", "failed" if failed else "ok")
 	quit(1 if failed else 0)
+
+
+func _even(rig, afternoon: Vector3, label: String) -> void:
+	var fills := {}
+	for even in [false, true]:
+		rig.profile.even_sky = even
+		for when in [["sun", afternoon, 0.0], ["cloud", afternoon, 1.0], ["night", Vector3(0.4, -0.8, 0.2).normalized(), 0.0]]:
+			rig._solved = Vector3.INF
+			rig.sun_direction = when[1]
+			rig.cover = when[2]
+			rig.update_light()
+			fills[[when[0], even]] = Vector2(rig.environment.ambient_light_energy, rig.environment.ambient_light_sky_contribution)
+	rig.profile.even_sky = false
+	rig._solved = Vector3.INF
+	rig.sun_direction = afternoon
+	check(fills[["sun", true]] == fills[["sun", false]] and fills[["night", true]] == fills[["night", false]] and fills[["cloud", true]].is_equal_approx(Vector2.ONE), "%s: fill by an even sky: %s" % [label, fills])
+	check(rig.environment.sky.process_mode == Sky.PROCESS_MODE_REALTIME, label + " the sky is gathered in another way unasked")
+	rig.cover = 0.0
+	rig.update_light()
+	# Shade and light found on the screen: nobody has them unasked, and in a car, which has light of its own, they rest.
+	var e: Environment = rig.environment
+	check(not e.ssil_enabled and not e.ssao_enabled, label + " has shade from the screen unasked")
+	for row in [["full", true, false], ["both", true, true], ["light", false, false], ["middle", true, false]]:
+		rig.depth(row[0])
+		check(e.ssil_enabled == row[1] and e.ssao_enabled == row[2], "%s: depth %s" % [label, row[0]])
+	rig.aboard(true)
+	check(not e.ssil_enabled, label + " light from the screen in a car")
+	rig.depth("full")
+	check(not e.ssil_enabled, label + " light from the screen in a car, asked for there")
+	rig.aboard(false)
+	check(e.ssil_enabled, label + " no light from the screen once one gets out")
+	# It goes with the day, without a step, and is off in the dark.
+	var before: float = e.ssil_intensity
+	var gone := false
+	var steps := 0.0
+	for i in 601:
+		var high := deg_to_rad(12.0 - i * 0.04)
+		rig.sun_direction = Vector3(cos(high), sin(high), 0.0)
+		rig._solved = Vector3.INF
+		rig.update_light()
+		var now: float = e.ssil_intensity if e.ssil_enabled else 0.0
+		steps = maxf(steps, absf(now - before) if i else 0.0)
+		check(now <= before + 1e-6, label + " more light from the screen as it gets darker")
+		gone = gone or now == 0.0
+		before = now
+	check(gone and before == 0.0 and steps < 0.12, "%s light from the screen by night %s, largest step %s" % [label, before, steps])
+	rig.sun_direction = afternoon
+	rig._solved = Vector3.INF
+	rig.update_light()
+	check(e.ssil_enabled, label + " no light from the screen the next day")
+	rig.depth("none")
+	rig.update_light()
+	check(not e.ssil_enabled, label + " light from the screen that nobody wants")
+	var evenly = rig.get_script().new()
+	root.add_child(evenly)
+	evenly.setup({"even_sky": true})
+	check(evenly.environment.sky.process_mode == Sky.PROCESS_MODE_INCREMENTAL and evenly.environment.sky.radiance_size == Sky.RADIANCE_SIZE_128, "Nobody gathers the sky evenly")
+	evenly.free()

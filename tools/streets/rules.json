@@ -4,6 +4,7 @@
   "kerb": 0.13,
   "kerb_stone": 0.15,
   "pocket": 6.0,
+  "island": 12.0,
   "level_cell": 0.1,
   "slope_cell": 8,
   "country": null,
@@ -31,5 +32,14 @@
     "sand": ["natural=beach", "natural=sand"],
     "grass": ["leisure=park", "leisure=garden", "landuse=grass", "landuse=meadow", "natural=scrub", "landuse=cemetery"],
     "wood": ["natural=wood", "landuse=forest"]
-  }
+  },
+  "plots": {
+    "school": ["amenity=school"],
+    "campus": ["amenity=college", "amenity=university"],
+    "kindergarten": ["amenity=kindergarten"],
+    "hospital": ["amenity=hospital", "amenity=clinic"],
+    "temple": ["amenity=place_of_worship", "landuse=religious"],
+    "office": ["amenity=townhall", "amenity=police"]
+  },
+  "plot_area": 300
 }

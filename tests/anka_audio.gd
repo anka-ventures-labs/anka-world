@@ -134,7 +134,7 @@ func run() -> void:
 	# Names that come and go for good leave nothing behind, and a car cut off
 	# by silence on its way in is heard again.
 	for i in 300: still.update(1.0 / 60.0, Vector3.ZERO, {"car %d" % i: Vector3(-20, 0, 4)})
-	for i in 2: still.update(1.0 / 60.0, Vector3.ZERO, {})
+	for i in 6: still.update(1.0 / 60.0, Vector3.ZERO, {})
 	check(still._seen.size() == 1 and still._next.is_empty() and still._done.is_empty(), "nobody is remembered")
 	var again := 0
 	for i in 200:

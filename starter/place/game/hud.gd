@@ -61,6 +61,7 @@ func thanks() -> String:
 	var out := [game.town.credit() if game.town else ""]
 	if guide.visible:
 		out = game.place.get("credits", []) + out
+		if game.life: out.push_front(game.life.credits())
 		var cars := []
 		if game.ride: cars += game.ride.fleet.folders()
 		if game.parked: cars += game.parked.folders()

@@ -14,8 +14,8 @@ uniform float planet_radius = 6360.0;
 uniform float atmosphere_height = 100.0;
 uniform vec3 rayleigh = vec3(0.005802, 0.013558, 0.0331);
 uniform float rayleigh_height = 8.0;
-uniform float mie_scatter = 0.0775;
-uniform float mie_extinction = 0.0833;
+uniform vec3 mie_scatter = vec3(0.0775);
+uniform vec3 mie_extinction = vec3(0.0833);
 uniform float mie_height = 1.2;
 uniform float mie_anisotropy = 0.8;
 uniform vec3 ozone = vec3(0.00065, 0.001881, 0.000085);
@@ -33,6 +33,13 @@ uniform float multiple_far_height = 36.0;
 uniform float multiple_far = 0.03;
 uniform vec3 multiple_tint = vec3(0.436, 1.018, 2.485);
 uniform float eye_altitude = 0.01;
+// Scattering 2 in atmosphere.gd: what comes from all sides, by height and sine of the light, and haze without what it sends straight on.
+const int SINES = 20;
+const float HEIGHTS[9] = float[9](0.0, 0.3, 0.8, 1.6, 3.0, 6.0, 12.0, 25.0, 60.0);
+uniform bool follows = false;
+uniform vec3 again[180];
+uniform vec3 thin_scatter = vec3(0.0775);
+uniform vec3 thin_extinction = vec3(0.0833);
 uniform float sun_elevation = 0.8;
 uniform float moon_elevation = 0.4;
 
@@ -77,10 +84,20 @@ vec3 light_transmittance(float h, float mu) {
 		}
 	}
 	vec3 depth = rayleigh * slant(h, mu, rayleigh_height)
-			+ vec3(mie_extinction * slant(h, mu, mie_height))
+			+ thin_extinction * slant(h, mu, mie_height)
 			+ vec3(haze.x * slant(h, mu, haze.y))
 			+ ozone * ozone_path(h, mu);
 	return shadow * exp(-depth);
+}
+
+vec3 all_round(float h, float mu) {
+	float u = sqrt(clamp((mu + 0.2) / 1.2, 0.0, 1.0)) * float(SINES - 1);
+	int k = min(int(u), SINES - 2);
+	int i = 0;
+	while (i < 7 && h > HEIGHTS[i + 1]) i++;
+	float v = clamp((h - HEIGHTS[i]) / (HEIGHTS[i + 1] - HEIGHTS[i]), 0.0, 1.0);
+	int low = i * SINES + k, high = low + SINES;
+	return mix(mix(again[low], again[low + 1], u - float(k)), mix(again[high], again[high + 1], u - float(k)), v);
 }
 
 vec3 scatter(vec3 view, vec3 light) {
@@ -116,15 +133,20 @@ vec3 scatter(vec3 view, vec3 light) {
 		float mist = haze.x * exp(-h / haze.y);
 		float gas = max(0.0, 1.0 - abs(h - ozone_center) / ozone_width);
 		float droplets = stratosphere_scatter * max(0.0, 1.0 - abs(h - stratosphere_height) / stratosphere_width);
-		vec3 extinction = rayleigh * air + vec3(mie_extinction * dust + mist + droplets) + ozone * gas;
+		vec3 extinction = rayleigh * air + thin_extinction * dust + vec3(mist + droplets) + ozone * gas;
 		vec3 through = exp(-(optical + extinction * dt * 0.5));
 		vec3 lit = light_transmittance(h, mu_light);
 		vec3 single = rayleigh * air * phase_r
-				+ vec3(mie_scatter * dust * phase_m + mist * haze.z * phase_h + droplets * phase_s);
-		vec3 diffuse = (rayleigh * air + vec3(mie_scatter * dust + mist * haze.z))
-				* (0.0795775 * multiple_scattering);
-		vec3 bounced = mix(light_transmittance(h + multiple_height, mu_light),
-				light_transmittance(h + multiple_far_height, mu_light), multiple_far) * multiple_tint;
+				+ mie_scatter * (dust * phase_m) + vec3(mist * haze.z * phase_h + droplets * phase_s);
+		vec3 diffuse = rayleigh * air + thin_scatter * dust + vec3(mist * haze.z);
+		vec3 bounced;
+		if (follows) {
+			bounced = all_round(h, mu_light);
+		} else {
+			diffuse *= 0.0795775 * multiple_scattering;
+			bounced = mix(light_transmittance(h + multiple_height, mu_light),
+					light_transmittance(h + multiple_far_height, mu_light), multiple_far) * multiple_tint;
+		}
 		sum += through * (lit * single + bounced * diffuse) * dt;
 		optical += extinction * dt;
 	}

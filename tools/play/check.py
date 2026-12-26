@@ -10,11 +10,12 @@ checks.json:
      "tests": [{"name": "walk", "args": ["--slow"], "passed": "^WALK OK"}],
      "seconds": 240}
 
-Every row is `tests/NAME.gd` beside the json, a SceneTree script that ends with quit(0) or
+Every row is `tests/NAME.gd` beside the json, or, if there is none, NAME.gd of checks/ beside this file (water, stands), a SceneTree script that ends with quit(0) or
 quit(1). `passed` is a line it must print. A row fails on its exit code, on a missing line,
 when time runs out, and on any ERROR that Godot prints, because a script error does not
 change the exit code. All rows run even if one fails. Rows with one name stay in one
 shard and in order, since one may write the save that the next reads.
+A town in data/ that was built by other tools/streets than those beside this file fails too.
 """
 import argparse
 import concurrent.futures
@@ -56,7 +57,10 @@ def ended(command, seconds):
 
 
 def run(godot, project, folder, row, seconds):
-    command = [godot, "--headless", "--path", str(project), "--script", f"res://tests/{row['name']}.gd",
+    # The place's own test, or one that every place may name.
+    shared = Path(__file__).resolve().parent / "checks" / f"{row['name']}.gd"
+    script = f"res://tests/{row['name']}.gd" if (folder / f"{row['name']}.gd").exists() or not shared.exists() else str(shared)
+    command = [godot, "--headless", "--path", str(project), "--script", script,
                "--", *row.get("args", [])]
     out, code = ended(command, row.get("seconds", seconds))
     if code is None:
@@ -85,6 +89,19 @@ def together(parts, checks, project=None):
     return int(any(one.returncode for one in running))
 
 
+def towns(project):
+    """Towns in the game's data that another state of tools/streets built: whoever tests one of those tests what no fresh clone gets."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    try: from tools.streets import stamp
+    except ImportError: return []
+    out = []
+    for plan in sorted((project / "data").glob("*/town.json")):
+        why = stamp.older(plan.parent)
+        if why: print(f"{'FAIL' if 'other tools' in why else 'note'} data/{plan.parent.name} {why}. Build it again, then all that is made from it.", flush=True)
+        if why and "other tools" in why: out.append(f"data/{plan.parent.name}")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checks", type=Path)
@@ -102,7 +119,7 @@ def main():
     project = (args.project or folder / spec["project"]).resolve()
     rows = chosen(spec["tests"], args.shard, args.only)
     godot = os.environ.get("GODOT", "godot")
-    failed = []
+    failed = towns(project) if args.shard.startswith("1/") else []
     with tempfile.TemporaryDirectory(prefix="atum-check-") as work:
         copy = Path(work) / "game"
         # A clone where the disk can do that, so that gigabytes of scenery cost nothing.

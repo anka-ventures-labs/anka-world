@@ -12,12 +12,14 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString, Point, box
 from shapely.strtree import STRtree
 
 from tools.solids.glb import save
-from .ground import Mesh, Slope, compose, kerbs, paint, picture
-from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, polygons, pull_back
+from . import stamp
+from .ground import Mesh, Slope, compose, kerb_line, kerbs, paint, picture
+from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, only, polygons, pull_back
 
 VERSION = 1
 MADE = "atum-world tools/streets"
@@ -67,6 +69,20 @@ def fronts(houses, streets):
             # Seen from the street, from left to right.
             p, q = (a, b) if out @ np.array([-(b - a)[1], (b - a)[0]]) > 0 else (b, a)
             house["fronts"].append([*np.round(p, 2).tolist(), *np.round(q, 2).tolist(), name])
+
+
+def grounds(town, rules, roads):
+    """The outlines of schools, temples and the like with their names, for tools/grounds: whatever `plots` in the rules asks for by its tags, with the footways that the map has in them. A house that has the tag itself is no ground."""
+    out, foot = [], [r.line for r in roads if r.foot and r.tags.get("footway") != "sidewalk"]
+    for kind, wanted in rules.get("plots", {}).items():
+        for name, tags, shape in town.areas(wanted):
+            if "building" in tags or any(p["id"] == name for p in out): continue
+            for p in polygons(shape.intersection(town.box)):
+                if p.area < rules["plot_area"]: continue
+                ring = lambda r: np.round(np.array(r.coords)[:-1], 2).tolist()
+                walks = [np.round(np.array(l.coords), 2).tolist() for f in foot if f.intersects(p) for c in [f.intersection(p)] for l in getattr(c, "geoms", [c]) if l.geom_type == "LineString" and l.length > 4]
+                out.append(dict(id=name, kind=kind, name=tags.get("name", ""), ring=ring(p.exterior), **({"holes": [ring(h) for h in p.interiors]} if p.interiors else {}), **({"walks": walks} if walks else {})))
+    return out
 
 
 def made_here(out):
@@ -146,7 +162,11 @@ def build(folder, out, more=None, changes=None):
         ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
         house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]
     cells = {h["section"] for h in houses} | {(i, j) for i in range(math.floor(x0 / size), math.ceil(x1 / size)) for j in range(math.floor(z0 / size), math.ceil(z1 / size))}
+    whole, there, at = ground, {}, None
+    whole["edge"] = kerb_line(whole)
+    for house in houses: there.setdefault(house["section"], []).append(house)
     for i, j in sorted(cells):
+        if i != at: at, ground = i, column(whole, i * size, (i + 1) * size)
         tile, meshes, top = box(i * size, j * size, (i + 1) * size, (j + 1) * size), {}, 0.0
         for finish, shape in sorted(ground["layers"].items()):
             part = cut(shape, tile)
@@ -159,8 +179,7 @@ def build(folder, out, more=None, changes=None):
         for a, b, low, high in getattr(town, "seams", []):
             if tile.contains(Point((a[0] + b[0]) / 2 + 1e-6, (a[1] + b[1]) / 2 + 1e-6)): meshes.setdefault("ground", Mesh()).wall(a, b, low, high)
         first = len(walls)
-        for house in houses:
-            if house["section"] != (i, j): continue
+        for house in there.get((i, j), []):
             top = max(top, house["top"])
             for p in polygons(house["shape"]):
                 # Outlines run so that the outside is on the right.
@@ -194,9 +213,11 @@ def build(folder, out, more=None, changes=None):
                                         middle=[round(h["shape"].centroid.x, 2), round(h["shape"].centroid.y, 2)], fronts=h["fronts"]) for h in houses])
     trees = [np.round(town.at[k[5:]], 2).tolist() for k, t in town.tags.items() if k.startswith("node/") and t.get("natural") == "tree" and town.box.contains_properly(box(*town.at[k[5:]], *town.at[k[5:]]))]
     drive = [r for r in rows if "junction" not in r]
+    plots = grounds(town, rules, made["roads"].values())
     report = dict(
+        **({"grounds": len(plots)} if plots else {}),
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
-        heights_known=sum(h["known"] != "guess" for h in houses), triangles=sum(s["triangles"] for s in sections),
+        heights_known=sum(h["known"] not in ("guess", "estimate") for h in houses), heights_estimated=sum(h["known"] == "estimate" for h in houses), triangles=sum(s["triangles"] for s in sections),
         # Bridges over a street and tunnels, which are not there.
         other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
         # The extract lacks a part of these.
@@ -209,11 +230,11 @@ def build(folder, out, more=None, changes=None):
         overlap=overlap,
         stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
     write(out / "town.json", dict(
-        version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
+        version=VERSION, made=MADE, tools=stamp.tools(), latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
         packed=True, slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], **(over(slope, dict(heights, y=land)) if rules["country"] else dict(y=np.round(slope.y, 3).ravel().tolist()))),
         # The rest of the ground, for addons/anka_world/landscape: a height at every point of its grid, then a one for every cell that is drawn here.
         **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")}, **how)) if rules["country"] else {}),
-        sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
+        sections=sections, trees=trees, **({"plots": plots} if plots else {}), report=report, rules=rules, changes=changes or {}, map=source))
     target.mkdir(exist_ok=True)
     old = made_here(target) or []
     if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")
@@ -239,13 +260,30 @@ class Part(tuple):
         return made
 
 
+def column(ground, x0, x1):
+    """The ground between two lines, so that a section is not cut out of the whole town. Exact, so that sections still meet."""
+    _, z0, _, z1 = shapely.union_all([ground["whole"].envelope, ground["solid"].envelope]).bounds
+    strip = box(x0 - 2, z0 - 2, x1 + 2, z1 + 2)
+    near = lambda shape: only(shapely.intersection(shape, strip))
+    return {**ground, "layers": {k: near(v) for k, v in ground["layers"].items()}, "edge": shapely.intersection(ground["edge"], strip), **{k: near(ground[k]) for k in ("raised", "road", "solid", "wet", "low")}}
+
+
 def write(path, what): path.write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
 if __name__ == "__main__":
     if not 3 <= len(sys.argv) <= 5: raise SystemExit(__doc__)
-    report = build(sys.argv[1], sys.argv[2], *[json.loads(Path(p).read_text()) for p in sys.argv[3:]])
+    rules, *rest = [json.loads(Path(p).read_text()) for p in sys.argv[3:]] or [{}]
+    # A place whose data/place.json names a finish gets its storeys and widths too, wherever its own rules say nothing.
+    try: wanted = json.loads((Path(sys.argv[2]).resolve().parent / "place.json").read_text()).get("finish")
+    except (OSError, ValueError, AttributeError): wanted = None
+    if wanted:
+        # It needs opencv and scipy, which a bare town does not.
+        from tools.finish import dress
+        rules = merged(dress.pack(wanted["pack"], json.loads((Path(sys.argv[1]) / "map.json").read_text())["box"][0])[1].get("town", {}), rules)
+    report = build(sys.argv[1], sys.argv[2], rules, *rest)
     print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
     if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
     if report["other_levels"]: print("left out, on another level:", ", ".join(report["other_levels"][:12]))
+    if wanted: print("dressed with stand-ins:", json.dumps(dress.for_place(sys.argv[2]), ensure_ascii=False))
     for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")

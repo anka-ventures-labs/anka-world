@@ -1,0 +1,75 @@
+{
+ "about": "Published sizes, each with where it stands, and what the model has.",
+ "length": {
+  "value": 1.856,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes; same in the leaflet",
+  "about": "The drawings end at 1.836, but have no number plate. With one where its holder is drawn it is about 1.85"
+ },
+ "width": {
+  "value": 0.675,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes",
+  "other": {
+   "value": 0.683,
+   "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf"
+  },
+  "about": "over the levers, without the mirrors. The drawing from the front gives 0.679"
+ },
+ "width_with_mirrors": {
+  "value": null,
+  "from": null,
+  "about": "nobody publishes it. The drawing gives 0.773"
+ },
+ "height": {
+  "value": 1.133,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes; same in the leaflet",
+  "about": "without the mirrors. The drawings give 1.129 for the cowl and 1.276 for the mirrors"
+ },
+ "wheelbase": {
+  "value": 1.295,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes; same in the leaflet",
+  "about": "sets the scale of the side drawings"
+ },
+ "clearance": {
+  "value": 0.133,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes; same in the leaflet",
+  "about": "the drawing has 0.150 under the body"
+ },
+ "seat_height": {
+  "value": 0.77,
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes; same in the leaflet",
+  "about": "the hollow for the rider is drawn at 0.765 to 0.778"
+ },
+ "tyres": {
+  "value": "90/90-12 in front and behind",
+  "from": "VinFast, owner's manual of the Evo Grand (ESPCNE2BOL004-01), table of sizes"
+ },
+ "mass_with_battery": {
+  "value": 92,
+  "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "about": "kg; 110 with a second battery. The Lite: 82"
+ },
+ "power_rated": {
+  "value": 1500,
+  "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "about": "W"
+ },
+ "power_highest": {
+  "value": 2250,
+  "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "about": "W; the Lite 1900"
+ },
+ "top_speed": {
+  "value": 70,
+  "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf",
+  "about": "km/h; the Lite 48"
+ },
+ "brakes": {
+  "value": "disc in front, drum behind",
+  "from": "VinFast, leaflet of July 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwc7800e97/Document/Vinfast_EvoGrand_TSKT_FA_2025-07.pdf"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "two wheels"
+ }
+}

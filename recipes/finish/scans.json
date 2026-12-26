@@ -1,0 +1,334 @@
+{
+ "about": "Scans that recipes/finish/make.py brings and packs. metres is the size that the maker publishes, or, for ambientCG without one, an estimate by the size of blades, chips and bark.",
+ "ground": [
+  {
+   "id": "worn_asphalt",
+   "as": "asphalt",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 2.0,
+   "page": "https://polyhaven.com/a/worn_asphalt"
+  },
+  {
+   "id": "asphalt_02",
+   "as": "asphalt_cracked",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 3.0,
+   "page": "https://polyhaven.com/a/asphalt_02"
+  },
+  {
+   "id": "aerial_asphalt_01",
+   "as": "asphalt_wide",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 30.0,
+   "page": "https://polyhaven.com/a/aerial_asphalt_01",
+   "calm": 0.9
+  },
+  {
+   "id": "gravel_concrete_03",
+   "as": "concrete",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 2.1,
+   "page": "https://polyhaven.com/a/gravel_concrete_03",
+   "calm": 0.7
+  },
+  {
+   "id": "dry_ground_rocks",
+   "as": "soil",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 2.0,
+   "page": "https://polyhaven.com/a/dry_ground_rocks"
+  },
+  {
+   "id": "forest_leaves_03",
+   "as": "leaves",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 2.3,
+   "page": "https://polyhaven.com/a/forest_leaves_03"
+  },
+  {
+   "id": "Grass004",
+   "as": "lawn",
+   "from": "ambientcg",
+   "size": "2K",
+   "metres": 1.6,
+   "page": "https://ambientcg.com/a/Grass004"
+  },
+  {
+   "id": "Bark007",
+   "as": "bark_smooth",
+   "from": "ambientcg",
+   "size": "2K",
+   "metres": 1.0,
+   "page": "https://ambientcg.com/a/Bark007",
+   "pack": 512
+  },
+  {
+   "id": "Bark012",
+   "as": "bark_rough",
+   "from": "ambientcg",
+   "size": "2K",
+   "metres": 1.0,
+   "page": "https://ambientcg.com/a/Bark012",
+   "pack": 512
+  },
+  {
+   "id": "gravel_embedded_concrete",
+   "as": "paver",
+   "from": "polyhaven",
+   "size": "2k",
+   "parts": [
+    "diff",
+    "nor_gl"
+   ],
+   "metres": 2.0,
+   "page": "https://polyhaven.com/a/gravel_embedded_concrete"
+  },
+  {
+   "id": "Granite002B",
+   "as": "granite",
+   "from": "ambientcg",
+   "size": "1K",
+   "metres": 0.85,
+   "page": "https://ambientcg.com/a/Granite002B",
+   "calm": 0.8
+  }
+ ],
+ "walls": [
+  {
+   "id": "painted_plaster_wall",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 2.0,
+   "page": "https://polyhaven.com/a/painted_plaster_wall",
+   "mean": [
+    0.415,
+    0.374,
+    0.358
+   ],
+   "rough": 0.92
+  },
+  {
+   "id": "red_brick_03",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 1.0,
+   "page": "https://polyhaven.com/a/red_brick_03",
+   "mean": [
+    0.156,
+    0.098,
+    0.081
+   ],
+   "rough": 0.53
+  },
+  {
+   "id": "concrete_wall_007",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 2.16,
+   "page": "https://polyhaven.com/a/concrete_wall_007",
+   "mean": [
+    0.262,
+    0.229,
+    0.158
+   ],
+   "rough": 0.77
+  },
+  {
+   "id": "clay_roof_tiles_02",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 2.5,
+   "page": "https://polyhaven.com/a/clay_roof_tiles_02",
+   "mean": [
+    0.316,
+    0.085,
+    0.023
+   ],
+   "rough": 0.92
+  },
+  {
+   "id": "corrugated_iron_02",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 1.5,
+   "page": "https://polyhaven.com/a/corrugated_iron_02",
+   "mean": [
+    0.098,
+    0.097,
+    0.081
+   ],
+   "rough": 0.52
+  },
+  {
+   "id": "concrete_floor_worn_001",
+   "from": "polyhaven",
+   "size": "1k",
+   "parts": [
+    "diff",
+    "nor_gl",
+    "arm"
+   ],
+   "metres": 3.0,
+   "page": "https://polyhaven.com/a/concrete_floor_worn_001",
+   "mean": [
+    0.092,
+    0.093,
+    0.087
+   ],
+   "rough": 0.54
+  }
+ ],
+ "streaks": {
+  "id": "Leaking001",
+  "as": "streaks",
+  "from": "ambientcg",
+  "size": "1K",
+  "metres": 2.0,
+  "page": "https://ambientcg.com/a/Leaking001"
+ },
+ "sums": {
+  "LeafSet022": {
+   "LeafSet022.zip": "b2bb1712d006c88272d7b588fa5b2c9a0a4ddf2f00bd1e1ff9703fd23c2e0eea"
+  },
+  "LeafSet024": {
+   "LeafSet024.zip": "5038f0dfb53647b2eed16adb9043f530f82a4fde3321f91ae59df74ba2f7ace1"
+  },
+  "Foliage006": {
+   "Foliage006.zip": "e842382a2967cb3eb6d425f50066391b98882be490bc4493e8fe3ace77dec51c"
+  },
+  "LeafSet016": {
+   "LeafSet016.zip": "c624926d28eeabc266ee942a1a0dc4aa559b10d575f3a37ecaa71915cde02220"
+  },
+  "LeafSet014": {
+   "LeafSet014.zip": "6608b4ebfc74fad675adea30ec1a23a53dd8905b2d9cc9435653aa7bcc00da31"
+  },
+  "worn_asphalt": {
+   "worn_asphalt_diff.jpg": "8313d3f8d25515d6ef0be59d461cdeb0feb484694eae385711ecf688c0afa4de",
+   "worn_asphalt_nor_gl.jpg": "114db3391e7d74c03758b06c8af2901a2c9392cf4cb37e7a8a3254a3235ce63e"
+  },
+  "asphalt_02": {
+   "asphalt_02_diff.jpg": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+   "asphalt_02_nor_gl.jpg": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21"
+  },
+  "aerial_asphalt_01": {
+   "aerial_asphalt_01_diff.jpg": "a85ce28b8e6ed90acb0234832969b27f5b73fe055a0d5b94f34fc2943d319fb5",
+   "aerial_asphalt_01_nor_gl.jpg": "cb7e5b75ff47ad672ab820f71b77566419b612e52e7791c5ed90a7fa27b71807"
+  },
+  "gravel_concrete_03": {
+   "gravel_concrete_03_diff.jpg": "371a6cbe1f03f1117eb46e2fa26e11f80ac1c7cc361b4807d3990b6eb2704501",
+   "gravel_concrete_03_nor_gl.jpg": "804f336849f64fbe72351556de84348d396076b41a90eed2d0e16d49b0bc9ee7"
+  },
+  "dry_ground_rocks": {
+   "dry_ground_rocks_diff.jpg": "ebfb8b98b48a4fcafac354d1e206944824c549e93ea6d977f69664f0dc3dbb6a",
+   "dry_ground_rocks_nor_gl.jpg": "6e4d9e19c8fb010aaebf7b95105d8b501c08590a0e03e0dbcc8cf98886edae4e"
+  },
+  "forest_leaves_03": {
+   "forest_leaves_03_diff.jpg": "638aa3006c508566fae0b78bb0f87ab8a3e7c89dd37d7a25966a4b8dd288c651",
+   "forest_leaves_03_nor_gl.jpg": "d2d3194cacf1b7cc424304626bbf7d05d556633dae92cfeadd73c1f6b8c3d73f"
+  },
+  "Grass004": {
+   "Grass004.zip": "d7d3f08e8bb1e59aed0c3dbb85ea0b46d5308481f89b6a3fd62c0ec9e862245b"
+  },
+  "Bark007": {
+   "Bark007.zip": "eaa1e1bc2bc829fcf797bd6ff08ac414ede89e13cf42b32fc09bc4f22f185154"
+  },
+  "Bark012": {
+   "Bark012.zip": "8514e883c1171f64e3190e075dd32ac60599426e5e7d4aa0271c1615ce7549c2"
+  },
+  "painted_plaster_wall": {
+   "painted_plaster_wall_diff.jpg": "440310f05af089f2c93353167573403cbc3f805948203237b5d26431eeb9e19c",
+   "painted_plaster_wall_nor_gl.jpg": "8eb01647d126eb5341e2c325821ad48c8ca11349dbef53447c95422c5d91cc9d",
+   "painted_plaster_wall_arm.jpg": "2f13ed444e3e8f13087bca0890969d30795ed074bcfb11737d1ad6f5f0b53992"
+  },
+  "red_brick_03": {
+   "red_brick_03_diff.jpg": "9c58254c099b2d211478f50a427fcdde622af24249ff2e94da41fb836f8c857f",
+   "red_brick_03_nor_gl.jpg": "9bfd45e24720d851017c1e1678b70219c72239b2ac6b25e11d57d458bdab8503",
+   "red_brick_03_arm.jpg": "31d8d33a9c44af49cd082eae8f49016aaca6d55f2fd80be2183e2ba9185bd8cf"
+  },
+  "concrete_wall_007": {
+   "concrete_wall_007_diff.jpg": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
+   "concrete_wall_007_nor_gl.jpg": "cccb1841908ced8b89b65b5de97c1926f717dab63a14559264703a99639c291f",
+   "concrete_wall_007_arm.jpg": "b403affeb0eaac2386bd6d91d41acb99f7862e1b9101a14ab0af6da21fdf544f"
+  },
+  "clay_roof_tiles_02": {
+   "clay_roof_tiles_02_diff.jpg": "227a062b38b170e02c27eaa513dae45dc8bc893a62cbd8d0c08e2c32b381fc25",
+   "clay_roof_tiles_02_nor_gl.jpg": "1548d3ebce335a4590d9e421556c4189a7b63852c793a568c71b9e533f8b62d5",
+   "clay_roof_tiles_02_arm.jpg": "da94d4ce78607c4cb0450c669e8ca5d18852eb284def75445663f959cc1af63b"
+  },
+  "corrugated_iron_02": {
+   "corrugated_iron_02_diff.jpg": "7a7b43099d015c1b08ebb175da5965caeae44b86de65a727b3fffa20a7c69a93",
+   "corrugated_iron_02_nor_gl.jpg": "9743c93668689c36a67e9c4dc8d6a0870fe91202f82dcdaf70ddc330c12f9ecb",
+   "corrugated_iron_02_arm.jpg": "da4197f5b3e199ef693082836ca803f9d5cad2b4998a1c1c3dc4ac384f93a890"
+  },
+  "concrete_floor_worn_001": {
+   "concrete_floor_worn_001_diff.jpg": "6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c",
+   "concrete_floor_worn_001_nor_gl.jpg": "523bd94a1be5dd2f11c2ae2b7d7c77445cf5bd9e41604db515a7c8364dcba067",
+   "concrete_floor_worn_001_arm.jpg": "b21e63637d04b969894bd40a45df185d77671ed74b8955cd6e403c34ed465043"
+  },
+  "Leaking001": {
+   "Leaking001.zip": "9b85f082b31107f52143dadb16849bcbeb908c16c2886a6e1689840484c49862"
+  },
+  "gravel_embedded_concrete": {
+   "gravel_embedded_concrete_diff.jpg": "9ca6676079e9131eb1da1e19985ed192b6e27dd2cb77c9a09c2028922e79103f",
+   "gravel_embedded_concrete_nor_gl.jpg": "38a9d392a99f56d61912cbd46cad97ea5eef70caf5c2b30b03f0a9966eac5ec8"
+  },
+  "Granite002B": {
+   "Granite002B.zip": "e8b06ce9559b96f85fa610b09572874055e4a0eba967e56404c314d10517eaf5"
+  }
+ }
+}

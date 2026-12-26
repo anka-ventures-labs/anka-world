@@ -4,6 +4,7 @@ extends Node
 ##   photo.saved.connect(func(path): notify("Saved in Pictures"))
 ##   photo.take([hud])                          # these are hidden while it is taken
 
+const Threads := preload("../threads.gd")
 signal saved(path: String)
 signal failed(path: String)
 
@@ -70,7 +71,7 @@ func _process(_dt: float) -> void:
 	for path in _tasks.keys():
 		var task: Dictionary = _tasks[path]
 		if task.id < 0 or not WorkerThreadPool.is_task_completed(task.id): continue
-		WorkerThreadPool.wait_for_task_completion(task.id)
+		Threads.finish(task.id)
 		_tasks.erase(path)
 		if task.good: saved.emit(path)
 		else: failed.emit(path)
@@ -80,5 +81,5 @@ func _process(_dt: float) -> void:
 # Whoever leaves right after a photograph still gets it.
 func _exit_tree() -> void:
 	for task in _tasks.values():
-		if task.id >= 0: WorkerThreadPool.wait_for_task_completion(task.id)
+		if task.id >= 0: Threads.finish(task.id)
 	_tasks.clear()

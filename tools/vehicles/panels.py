@@ -116,8 +116,9 @@ def ring(*parts):
     return np.concatenate(out)
 
 
-def mesh2d(loop, holes, cell):
-    """A regular grid inside, stitched to the exact outline."""
+def mesh2d(loop, holes, cell, along=()):
+    """A regular grid inside, stitched to the exact outline. along: lines the triangles' edges follow, for a fold that has to stay sharp;
+    five rows of points on and beside each take the grid's place there."""
     lo, hi = loop.min(0), loop.max(0)
     gx = np.arange(lo[0] + cell / 2, hi[0], cell)
     gy = np.arange(lo[1] + cell / 2, hi[1], cell)
@@ -128,6 +129,17 @@ def mesh2d(loop, holes, cell):
         ins &= ~inside(G, h)
     d = cKDTree(np.concatenate(B)).query(G)[0]
     G = G[ins & (d > cell * 0.55)]
+    for line in along:
+        q = even(np.asarray(line, float), min(cell, 0.010), False)
+        t = np.gradient(q, axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        R = np.concatenate([q + np.c_[-t[:, 1], t[:, 0]] * w for w in (0, 0.0025, -0.0025, 0.0075, -0.0075)])
+        k = inside(R, loop)
+        for h in holes:
+            k &= ~inside(R, h)
+        R = R[k & (cKDTree(np.concatenate(B)).query(R)[0] > 0.0015)]
+        if len(R):
+            G = np.concatenate([G[cKDTree(R).query(G)[0] > cell * 0.6], R])
     P = np.concatenate(B + [G])
     # Delaunay, less what lies outside. Outline points are dense enough for its edges to appear.
     T = Delaunay(P).simplices
@@ -246,13 +258,14 @@ def panel(
     inset=0.0,
     open=None,
     walls=None,
+    along=(),
 ):
     """Vertices, normals and triangles of one panel.
 
     `loop` and `holes` are in flat metres. `inset` sets the face in from the sheet,
     a number or a function of the flat place. `open(points)` marks edges to leave
     flush because the same skin goes on beyond them. Pass a list as `walls` to get the
-    sides of the shut lines apart from the panel, so they can be given a dark finish:
+    sides of the shut lines apart from the panel, so they can be given a dark finish (along: see mesh2d):
     painted, they catch the sun and draw every shut line white.
     """
     L = evenc(offset(even(loop, step), gap / 2), step) if gap else evenc(loop, step)
@@ -261,7 +274,7 @@ def panel(
     for h in holes:
         h = h if area(h) < 0 else h[::-1]
         H.append(evenc(h, step))
-    P, T = mesh2d(L, H, cell)
+    P, T = mesh2d(L, H, cell, along)
     u, v = flat.back(P)
     X = s.eval(u, v)
     a, b, N = s.frame(u, v)
@@ -356,6 +369,20 @@ def panel(
     if W:
         walls.append((V, NN, np.concatenate(W)))
     return V, NN, np.concatenate(F)
+
+
+def bare(s, flat, poly, gap=0.0, cell=0.25, step=0.12, inset=0.0):
+    """The face of a panel alone, in few triangles, for a car that is seen from afar. It has no rim, so
+    nothing bends its reflections, and neighbours cut with the same lines still meet."""
+    poly = big(poly.buffer(-gap / 2, join_style="mitre", mitre_limit=3) if gap else poly)
+    x = poly.simplify(step * 0.06)
+    L = evenc(np.array(x.exterior.coords)[:-1], step)
+    L = L if area(L) > 0 else L[::-1]
+    P, T = mesh2d(L, [evenc(np.array(h.coords)[:-1], step) for h in x.interiors if abs(area(np.array(h.coords)[:-1])) > step**2 / 4], cell)
+    u, v = flat.back(P)
+    X, N = s.eval(u, v), s.frame(u, v)[2]
+    g = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]])
+    return X - N * (inset(P)[:, None] if callable(inset) else inset), N, T if (g * N[T[:, 0]]).sum() > 0 else T[:, ::-1]
 
 
 def on(s, flat, P, n=200, ext=0.0):

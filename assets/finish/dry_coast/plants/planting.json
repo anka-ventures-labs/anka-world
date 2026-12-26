@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "far": {
+  "cell": 256,
+  "across": 2,
+  "down": 3
+ },
+ "plants": {
+  "palm": {
+   "variants": [
+    {
+     "mesh": "palm_0.glb.bin",
+     "far": 0,
+     "side": 11.491,
+     "height": 11.05,
+     "reach": 3.5,
+     "triangles": [
+      15044,
+      1418
+     ]
+    },
+    {
+     "mesh": "palm_1.glb.bin",
+     "far": 1,
+     "side": 11.47,
+     "height": 11.03,
+     "reach": 3.5,
+     "triangles": [
+      15044,
+      1418
+     ]
+    }
+   ],
+   "leaf": "palm.leaf.bin",
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.36,
+    0.29,
+    0.22
+   ],
+   "form": "palm"
+  },
+  "street": {
+   "variants": [
+    {
+     "mesh": "street_0.glb.bin",
+     "far": 2,
+     "side": 7.28,
+     "height": 7.0,
+     "reach": 2.6,
+     "triangles": [
+      6412,
+      706
+     ]
+    },
+    {
+     "mesh": "street_1.glb.bin",
+     "far": 3,
+     "side": 7.28,
+     "height": 7.0,
+     "reach": 2.6,
+     "triangles": [
+      6396,
+      704
+     ]
+    }
+   ],
+   "leaf": "street.leaf.bin",
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.34,
+    0.31,
+    0.28
+   ],
+   "form": "tree"
+  },
+  "shrub": {
+   "variants": [
+    {
+     "mesh": "shrub_0.glb.bin",
+     "far": 4,
+     "side": 1.56,
+     "height": 1.4,
+     "reach": 0.75,
+     "triangles": [
+      1680,
+      140
+     ]
+    },
+    {
+     "mesh": "shrub_1.glb.bin",
+     "far": 5,
+     "side": 1.56,
+     "height": 1.4,
+     "reach": 0.75,
+     "triangles": [
+      1680,
+      140
+     ]
+    }
+   ],
+   "leaf": "shrub.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.42,
+    0.38,
+    0.32
+   ],
+   "form": "bush"
+  }
+ }
+}

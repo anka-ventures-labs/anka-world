@@ -17,7 +17,12 @@ const Pictures := preload("../pictures.gd")
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
 ## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
-const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0}
+const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0, "restaurant": 0.7, "salon": 0.6, "clinic": 0.05}
+## Over 2.4 m, and what hangs from the ceiling: 0 lamps, 1 a duct with spots, 2 tubes, 3 a fan and globes. See recipes/goods/rooms.py.
+const UPPER := {"cafe": ["menu", 0], "bakery": ["menu", 3], "restaurant": ["frames", 3], "salon": ["plain", 1], "clinic": ["plain", 2], "grocer": ["stock", 2], "hardware": ["stock", 2], "kitchen": ["stock", 0],
+	"pharmacy": ["stock", 2], "books": ["frames", 0], "electronics": ["plain", 1], "clothes": ["frames", 1]}
+## Who stands in where a picture of a trade is missing.
+const ALIKE := {"restaurant": "cafe", "salon": "pharmacy", "clinic": "pharmacy"}
 const FIELDS := 20
 const SKINS := 12
 const HERE := "res://addons/anka_world/fronts/"
@@ -291,7 +296,7 @@ func open_shops(share: float, bills := 0.0) -> void:
 
 
 ## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 48 at the most. `trade` in an entry names what is sold
-## there, one of the pictures given to goods(). `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
+## there, one of the pictures given to goods(), and goes with its sign. Without it the room behind that sign is bare. `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
 func signs(words: Array, faces := {}, tones := []) -> void:
 	if words.is_empty(): return
 	words = words.slice(0, 48)
@@ -301,6 +306,7 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	for i in words.size():
 		if words[i] is Dictionary and words[i].has("trade"):
 			trades[i] = _trades.find(words[i].trade)
+			if trades[i] < 0: trades[i] = _trades.find(ALIKE.get(words[i].trade, ""))
 			if trades[i] < 0 and _trades: push_warning("Nobody has drawn what a %s sells" % words[i].trade)
 	tell("anka_front_trade", trades)
 	if DisplayServer.get_name() == "headless": return
@@ -312,6 +318,10 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	tell("anka_front_words", picture)
 	tell("anka_front_word_rows", float(words.size()))
 	boards.queue_free()
+
+
+## Lit lettering burns by day too in many streets. In photographs of one under a closed sky it had once to twice the light of the white wall that it hung on: 0.5. Without this it is paint until lamps come on.
+func signs_by_day(share: float) -> void: tell("anka_front_sign_day", share)
 
 
 ## What shops sell: pictures of shelves and of what stands at the front, by trade, from recipes/goods. Before signs().
@@ -337,7 +347,9 @@ func goods(folder: String) -> void:
 			return image))
 		if layers: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
-	var eats := 0
+	_rooms(folder.path_join("rooms"))
+	# Whoever does not say what is sold has painted walls, too.
+	var eats := 1 << 15
 	var warm := PackedFloat32Array()
 	warm.resize(maxi(16, _trades.size()))
 	for i in _trades.size():
@@ -345,6 +357,36 @@ func goods(folder: String) -> void:
 		warm[i] = WARMTH.get(_trades[i], 0.5)
 	tell("anka_front_eats", eats)
 	tell("anka_front_warm", warm)
+
+
+# Whole rooms for trades that have no shelves, and what is over the heads of all. A plain look does without, and so does whoever has not brought the pictures: then somebody of the same sort stands in.
+func _rooms(folder: String) -> void:
+	var book = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("rooms.json"))) if FileAccess.file_exists(folder.path_join("rooms.json")) else null
+	if plain or book == null: return
+	var paths: Array = book.layers.map(func(name): return folder.path_join(name + ".bin"))
+	var layers := Pictures.layers(paths, func(): return paths.map(func(path):
+		var image := Image.new()
+		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+		image.convert(Image.FORMAT_RGBA8)
+		image.generate_mipmaps()
+		return image))
+	if layers == null: return
+	for kind in book.kinds:
+		if not _trades.has(kind) and _trades.size() < 15: _trades.append(kind)
+	var scenes := PackedInt32Array()
+	var uppers := PackedInt32Array()
+	scenes.resize(16)
+	uppers.resize(16)
+	scenes.fill(-1)
+	var over: Array = book.layers.filter(func(name): return name.begins_with("over.")).map(func(name): return name.trim_prefix("over."))
+	for i in _trades.size():
+		scenes[i] = book.kinds.find(_trades[i])
+		var up: Array = UPPER.get(_trades[i], ["plain", 2])
+		uppers[i] = maxi(over.find(up[0]), 0) + 4 * int(up[1])
+	tell("anka_front_rooms", layers)
+	tell("anka_front_scene", scenes)
+	tell("anka_front_upper", uppers)
+	tell("anka_front_rooms_at", Vector3i(book.kinds.size(), book.kinds.size() * 3, book.kinds.size() * 3 + over.size()))
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
@@ -378,8 +420,8 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 			color.a = float(said[1]) if slot in ["glass", "clear", "light", "led", "led b"] else float(names.find(said[1]))
 			if color.a < 0.0: push_error("Palette %s wants the skin %s, which is not there" % [key, said[1]])
 			paint.set_pixel(Cells.SLOTS[slot], row, color)
-		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, and how strongly it is floodlit.
-		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 0.0))
+		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, how strongly it is floodlit, and how many of its rooms have nothing to draw before the window.
+		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 1.0 - float(palette.get("curtains", 1.0))))
 		# Column 22 is the colour of the floodlight, which is that of the strips unless `flood_tone` says so.
 		var flood := Color(str(palette.get("flood_tone", palette.get("light", ["ffffff"])[0]))).srgb_to_linear()
 		paint.set_pixel(22, row, flood)

@@ -63,6 +63,10 @@ const DEFAULTS := {
 	"overcast_drift": 0.003,
 	# Share of sunlight a full overcast deck passes on.
 	"overcast_transmission": 0.14,
+	# How much of the air between the eye and what it sees is drawn on
+	# everything, from the same haze as the sky. 0 leaves fog to the region.
+	# Set `toward` each frame, and things fade into the horizon behind them.
+	"distance": 0.0,
 	# Exposure under full overcast relative to a clear sky at the same hour.
 	"overcast_gain": 1.3,
 	"overcast_tint": Color(0.86, 0.93, 1.0),
@@ -71,6 +75,13 @@ const DEFAULTS := {
 	"bounce_night": Color("a5b7dc"),
 	"bounce_energy": Vector2(0.14, 0.2),
 	"sky_contribution": Vector2(0.08, 0.86),
+	# How the light of the sky is gathered for matt surfaces. False is the
+	# renderer's quick way, which gives level ones a fifth too much, upright
+	# ones a seventh too little under cloud, and those that face a low sun half
+	# as much again. True gathers it evenly, a part of the work each frame, and
+	# leaves out the uniform fill under a closed sky, where nothing sunlit
+	# stands about.
+	"even_sky": false,
 	# Linear reflectance of the level land that sky.gdshader draws below the
 	# horizon. It is lit by the same sun, sky and moon as everything else.
 	"land": Vector3(0.21, 0.19, 0.16),
@@ -86,7 +97,20 @@ const DEFAULTS := {
 	"exposure": Vector2(1.22, 1.0),
 }
 
+## See depth(). `thrown`: metres that light and shade reach from one thing to the next on the screen, and how strong. `shade`: metres, how strong, how much of it in fine corners, and how much of the
+## sun it takes too. The numbers were found by eye on a coast road. On 18 spots of a yard under a closed sky, against traced light (tests/yard.json), field shade as towns have it was off by 0.26 of the
+## open sky on the mean, with `thrown` by 0.11, and `shade` besides changed nothing worth its price.
+const DEPTH := {
+	"full": {"thrown": [2.6, 1.25]},
+	"middle": {"thrown": [2.6, 1.25]},
+	"light": {},
+	"both": {"thrown": [2.6, 1.25], "shade": [0.65, 1.65, 0.8, 0.24]},
+	"none": {},
+}
+
 var profile: Dictionary
+var _thrown := 0.0
+var _aboard := false
 var model: Atmosphere
 var sun := DirectionalLight3D.new()
 var environment := Environment.new()
@@ -108,6 +132,9 @@ var time := 0.0
 ## room, exposure opens by the same adaptation rule. room.gd supplies it.
 var local_level := 1.0
 
+## Where the eye looks, for the colour of the distance.
+var toward := Vector3.FORWARD
+
 ## Results of update_light(), for adapters and tests.
 var day := 1.0
 var gain := 1.0
@@ -127,6 +154,9 @@ var _drawn := Vector3(-9.0, -9.0, -9.0)
 var _cloud_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
 var _high_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
 var _reference := 1.0
+# The horizon from under the sun round to the other side.
+const ROUND := 7
+var _horizon := PackedVector3Array()
 
 
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
@@ -156,9 +186,11 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 			"mie_scatter", "mie_extinction", "mie_height", "mie_anisotropy", "ozone",
 			"ozone_center", "ozone_width", "stratosphere_scatter", "stratosphere_height",
 			"stratosphere_width", "multiple_scattering", "multiple_height", "multiple_far_height", "multiple_far",
-			"multiple_tint", "eye_altitude"]:
+			"multiple_tint", "eye_altitude", "thin_scatter", "thin_extinction"]:
 		lut_material.set_shader_parameter(key, model.get(key))
 	lut_material.set_shader_parameter("panel_size", Vector2(LUT))
+	lut_material.set_shader_parameter("follows", not model.again.is_empty())
+	if model.again: lut_material.set_shader_parameter("again", model.again)
 
 	sky_material.shader = sky_shader if sky_shader else load(get_script().resource_path.get_base_dir() + "/sky.gdshader")
 	set_static("anka_sky_lut", lut.get_texture())
@@ -175,7 +207,12 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	add_child(sun)
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
-	environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	if profile.even_sky:
+		# Matt surfaces get the same light from half the edge, and the work of it falls to a quarter.
+		environment.sky.radiance_size = Sky.RADIANCE_SIZE_128
+		environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	else:
+		environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	environment.sky.sky_material = sky_material
 	# Diffuse and specular both sample the sky the player sees.
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -185,8 +222,40 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	environment.tonemap_agx_white = profile.tonemap_white
 	environment.tonemap_agx_contrast = profile.tonemap_contrast
 	# Distant geometry fades into the sky behind it.
-	environment.fog_aerial_perspective = 1.0
+	environment.fog_aerial_perspective = 0.0 if profile.distance > 0.0 else 1.0
 	environment.fog_sky_affect = 0.0
+	environment.fog_enabled = profile.distance > 0.0
+
+
+## Shade where things meet and light that they throw at each other, out of what is on the screen: under cars and tables, in corners, below balconies. Without it a town is flat, however well its
+## walls are lit. "full", "middle", or "light", which has none, and "both" for a second, finer shade besides. Nobody has it unasked: finish.gd asks for its places.
+func depth(level: String) -> void:
+	if not DEPTH.has(level): push_error("No such depth: " + level)
+	var row: Dictionary = DEPTH.get(level, {})
+	environment.ssao_enabled = row.has("shade")
+	if row.has("shade"):
+		environment.ssao_radius = row.shade[0]
+		environment.ssao_intensity = row.shade[1]
+		environment.ssao_detail = row.shade[2]
+		environment.ssao_light_affect = row.shade[3]
+	_thrown = row.thrown[1] if row.has("thrown") else 0.0
+	if row.has("thrown"): environment.ssil_radius = row.thrown[0]
+	_throw()
+
+
+# It fades with the day and is off in the dark. A street lit by lamps looks the same without, and by night a card has the most to do.
+func _throw() -> void:
+	var share := smoothstep(0.02, 0.4, day)
+	var wanted := _thrown * share if not _aboard else 0.0
+	if environment.ssil_enabled != (wanted > 0.0): environment.ssil_enabled = wanted > 0.0
+	if wanted > 0.0: environment.ssil_intensity = wanted
+
+
+## While the eye sits in a car or a room that has light of its own. Light thrown by what is on the screen leaves dark specks there, where a bright pane meets a dim lining.
+func aboard(sits: bool) -> void:
+	if sits == _aboard: return
+	_aboard = sits
+	_throw()
 
 
 ## Cloud decks from tools/cloud_deck.py, with mipmaps. Either may be null.
@@ -245,6 +314,10 @@ func _solve() -> void:
 	model.haze.x = haze * profile.haze_extinction
 	direct = model.direct(s, profile.sun_size)
 	skylight = model.skylight(sun_direction)
+	if profile.distance > 0.0:
+		var flat := Vector3(sun_direction.x, 0.0, sun_direction.z).normalized()
+		_horizon.clear()
+		for i in ROUND: _horizon.append(model.radiance((flat if flat else Vector3.BACK).rotated(Vector3.UP, i * PI / (ROUND - 1)) + Vector3.UP * 0.012, sun_direction))
 	# Clouds keep the sun for longer than the ground below them, the higher
 	# the longer, and what reaches them then has crossed the most air.
 	for i in 3:
@@ -285,6 +358,8 @@ func update_light() -> void:
 		sun.look_at(sun.global_position - aim, Vector3.UP if Vector2(aim.x, aim.z).length() > 0.001 * aim.y else Vector3.FORWARD)
 	var bounce: Vector2 = profile.bounce_energy
 	var share: Vector2 = profile.sky_contribution
+	# The sky and the land below it are all there is under cloud.
+	if profile.even_sky: share.y = lerpf(1.0, share.y, (1.0 - cover) * (1.0 - cover))
 	var exposure: Vector2 = profile.exposure
 	if int(profile.twilight) == 2:
 		# Ambient light is energy * (contribution * sky + (1 - contribution)
@@ -314,7 +389,25 @@ func update_light() -> void:
 		var dull: Vector3 = (profile.land as Vector3) * overcast_light
 		dull *= back.get_luminance() / maxf(Atmosphere.luminance(dull), 1e-6)
 		back = back.lerp(Color(dull.x, dull.y, dull.z), 1.0 - open) * left
+	if profile.distance > 0.0:
+		environment.fog_density = Atmosphere.luminance(model.ground_extinction()) * 0.001 * profile.distance
+		var glow: Color = profile.night_glow
+		var far := _toward() * level + (moon_fill * 0.9 + Vector3(glow.r, glow.g, glow.b) * 2.6) * (1.0 - day)
+		far = far.lerp(overcast_light * 0.43, 1.0 - open)
+		environment.fog_light_color = Color(far.x, far.y, far.z).linear_to_srgb()
 	environment.ambient_light_color = (profile.bounce_night as Color).lerp(back.linear_to_srgb(), day)
+	if _thrown > 0.0: _throw()
+
+
+# The horizon where the eye looks, a mean over what a picture takes in.
+func _toward() -> Vector3:
+	var sum := Vector3.ZERO
+	var sun_at := atan2(sun_direction.x, sun_direction.z)
+	for off: float in [-0.4, 0.0, 0.4]:
+		var turn := absf(angle_difference(sun_at, atan2(toward.x, toward.z) + off)) / PI * (ROUND - 1)
+		var i := mini(int(turn), ROUND - 2)
+		sum += _horizon[i].lerp(_horizon[i + 1], turn - i)
+	return sum / 3.0
 
 
 ## What a white surface facing the sun, and a level one under the whole sky,
@@ -367,7 +460,7 @@ func update_sky() -> void:
 		"anka_moon_radiance": moon_tint * (float(profile.moon_disc) * night * open),
 		"anka_star_energy": profile.star_energy * night * open,
 		"anka_rayleigh": model.rayleigh * 0.001,
-		"anka_mie": (model.mie_extinction + model.haze.x) * 0.001,
+		"anka_mie": (model.mie_extinction + Vector3.ONE * model.haze.x) * 0.001,
 		"anka_overcast_yaw": time * profile.overcast_drift,
 		"anka_cloud_amount": profile.cloud_amount * (1.0 - cover) if _static.get("anka_cloud_map") else 0.0,
 		"anka_high_amount": profile.high_amount * (1.0 - cover) if _static.get("anka_high_map") else 0.0,
