@@ -248,13 +248,16 @@ def bent(work, dice):
     # Nor is half of an outline lost that is no simple ring: two squares that touch in a corner, and one around a yard.
     for wrong, word in (({"outlines": [*plan["outlines"], other]}, "inna"), ({"given": {"inna": hand}}, "inna"),
                         ({"outlines": [{"id": "eight", "ring": [[0, 0], [10, 0], [10, 10], [20, 10], [20, 20], [10, 20], [10, 10], [0, 10]]}]}, "eight"),
-                        ({"outlines": [{"id": "bow", "ring": [[0, 0], [10, 10], [10, 0], [0, 10]]}]}, "bow")):
+                        ({"outlines": [{"id": "bow", "ring": [[0, 0], [10, 10], [10, 0], [0, 10]]}]}, "bow"),
+                        ({"outlines": [{"id": "line", "ring": [[0, 0], [10, 10]]}]}, "line")):
         try: scattered.make({**plan, **wrong}, work / "bent")
         except SystemExit as no: assert word in str(no), no
         else: raise AssertionError(("taken without a word", word))
     # A house that nobody saw has no steeper roof than the place allows.
     pitch = lambda steep: max(p["rise"] / (min(p["box"][2] - p["box"][0], p["box"][3] - p["box"][1]) / 2) for p in scattered.guessed(other["ring"], 2.7, 9.0, steep)["parts"])
     assert abs(pitch(0.4) - 0.4) < 0.01 and abs(pitch(1.2) - 0.7) < 0.01, (pitch(0.4), pitch(1.2))
+    cone = lambda steep: scattered.guessed(circle(0, 0, 4, 16), 2.7, 9.0, steep)["parts"][0]["rise"] / 4
+    assert abs(cone(0.1) - 0.1) < 0.02 and abs(cone(1.2) - 0.35) < 0.02, (cone(0.1), cone(1.2))
 
     # What rises a metre in a metre is a roof in the Alps and a bough in a town of flat ones.
     x, z = (v.ravel() for v in np.meshgrid(np.arange(-3.75, 4, 0.5), np.arange(-3.75, 4, 0.5)))

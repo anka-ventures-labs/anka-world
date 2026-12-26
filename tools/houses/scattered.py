@@ -165,13 +165,13 @@ def rounds(ring):
     return out if shapely.union_all([Point(x, z).buffer(r) for x, z, r in out]).intersection(shape).area > ROUND * shape.area else []
 
 
-def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0):
+def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0, steep=0.35):
     """A house of them, as high as these points lie in each, or as high as it is said. `roof` tells which points are any. One that shows none is as high as the broadest that does, with a flat roof,
     and where half of the house or more shows none it is None."""
     at = np.mean([[max(c[k] + s * c[2] for c in circles) for k in (0, 1)] if s > 0 else [min(c[k] + s * c[2] for c in circles) for k in (0, 1)] for s in (-1, 1)], 0)
     parts, blind = [], []
     for cx, cz, r in circles:
-        top, up = eave, min(rise, 0.35 * r)
+        top, up = eave, min(rise, min(steep, 0.35) * r)
         if x is not None:
             d = np.hypot(x - cx, z - cz)
             here = d < r - EDGE
@@ -291,7 +291,7 @@ def shift(ring, survey, ground, by, far=8.0, cell=0.5, high=2.0):
 
 def guessed(ring, eave, rise, steep=0.7):
     """A house that nobody has seen: the outline cut into boxes, and a roof along the longest of them."""
-    if circles := rounds(ring): return {**{k: v for k, v in cylinders(circles, eave=eave, rise=rise).items() if k != "blind"}, "off": 0.0}
+    if circles := rounds(ring): return {**{k: v for k, v in cylinders(circles, eave=eave, rise=rise, steep=steep).items() if k != "blind"}, "off": 0.0}
     shape, yaw = Polygon(ring), massing.heading(ring)
     turn = massing.basis(yaw)
     own = np.asarray(ring)[:, :2] @ turn.T
@@ -359,15 +359,21 @@ def settled(one, ground):
     return {**{k: v for k, v in one.items() if k != "from"}, "parts": parts, "base": round(base, 2), "deep": round(max(base - float(every.min()), 0.0), 2)}
 
 
+def simple(name, ring):
+    """An outline as a polygon. Whoever mends a wrong one without a word loses half of a house, or builds over a courtyard."""
+    try: shape = Polygon(ring)
+    except ValueError as no: raise SystemExit(f"The outline of {name} is no ring: {no}")
+    if not shape.is_valid or shape.is_empty: raise SystemExit(f"The outline of {name} is no simple ring: {shapely.is_valid_reason(shape)}. Give each piece of it on its own")
+    return shape
+
+
 def opened(plan, here):
     """What both ways of looking at it need: the surveys, the ground, the lanes, and every house as it stands on the map and as the laser saw it."""
     if "outlines" in plan:
         rows = plan["outlines"] if isinstance(plan["outlines"], list) else json.loads((here / plan["outlines"]).read_text())
         out = []
         for one in rows:
-            shape = Polygon(one["ring"])
-            # Whoever mends it here would lose half of a house, or build over a courtyard.
-            if not shape.is_valid or shape.is_empty: raise SystemExit(f"The outline of {one['id']} is no simple ring: {shapely.is_valid_reason(shape)}. Give each piece of it on its own")
+            shape = simple(one["id"], one["ring"])
             high = one.get("height")
             row = {"use": one.get("use", "yes"), "name": one.get("name", ""), "middle": np.round(shape.centroid.coords[0], 2).tolist(), "height": high, "known": "guess" if high is None else "height"}
             out.append((row, str(one["id"]), np.array(shape.exterior.coords[:-1]), np.zeros(2)))
