@@ -20,6 +20,17 @@ var reach := 150.0
 var layer := 1
 ## id -> body.
 var bodies := {}
+# A dynamic chassis owns these vehicles, including their incoming blows.
+var _suspended := {}
+
+func suspend(id, paused: bool) -> void:
+	if not paused:
+		_suspended.erase(id)
+		return
+	_suspended[id] = true
+	if bodies.has(id): bodies[id].collision_layer = 0
+	_drop(id)
+
 var _folder := {}
 var _bends := {} # id -> what a thread makes of it, or what waits for one
 static var _made := {}
@@ -38,7 +49,7 @@ class Feels:
 func sync(rows: Array, eye: Vector3) -> void:
 	var there := {}
 	for row in rows:
-		if row.at.origin.distance_to(eye) > reach: continue
+		if _suspended.has(row.id) or row.at.origin.distance_to(eye) > reach: continue
 		there[row.id] = true
 		if _folder.get(row.id) != row.folder: _make(row.id, row.folder)
 		if bodies.has(row.id): bodies[row.id].transform = row.at

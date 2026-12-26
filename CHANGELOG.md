@@ -951,3 +951,11 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Added an optional Jolt chassis, independent door release, vehicle blast impulse, bending supports, impact effects and synthesized sounds. An upright drop and a light fragment have regression tests. Automatic transitions between lane and free-body motion remain open.
 - The [impact lab](tools/impact/README.md) records matched collisions and three free-body experiments. Capture and target-device limitations are listed there.
 - Into Atum World go the reusable vehicle, street, breaking, weapons and audio changes, their tests and the capture tools.
+
+## Street damage, breakable windows and structural failure
+
+- A town with Solid and Wrecks hands severe impacts to Jolt, with automatic recovery on upright landing and rescue for a stranded car. The starter joins these systems and Ruins, saves dents and structural damage and enables spatial crash sounds when a bank is present.
+- The shell folds over a short interval, the suspension compresses and a side load can tear free a front door. A barrier hit spreads over its contact footprint. Repeated repair and despawn have their own tests.
+- Fracture can split wood on contact with moving props and divide unsupported masonry along weaker joints. The town releases upper slabs progressively. Direct hits on registered windows crack the glass before releasing physical shards. A held sheet continues blocking a ray across every crack. A six-window check bounds worker completions to one sheet per physics tick.
+- The [impact lab](tools/impact/README.md) records seven more shots in two reels. It includes synchronous capture and a worker timing check. Large simultaneous fractures can still hitch. Individual pane damage, loose doors and debris are outside the saved state.
+- Into Atum World go these engine changes, the starter wiring, generated-town checks and reproducible review scenes.

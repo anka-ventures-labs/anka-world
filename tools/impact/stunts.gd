@@ -123,7 +123,7 @@ func compose():
 		camera.look_at(Vector3(centre.x,.97+maxf(0.,centre.y-.7)*.4,centre.z))
 
 func draw():
-	if samples>=120 or f==0: return
+	if samples>=(180 if mode=="house" else 120) or f==0: return
 	var i:=samples
 	samples+=1
 	if preview and i not in [2,25,29,32,38,45,52,62,76,91,118]: return

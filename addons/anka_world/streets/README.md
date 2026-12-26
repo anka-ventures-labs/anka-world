@@ -108,7 +108,25 @@ Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a ca
 
 **Wrecks.** `wrecks.join(ride)` once, and `wrecks.sync(ride)` after each `ride.step()`. Without it nothing changes and no car is ever dented.
 
-With wrecks enabled the driver and other car exchange momentum at their first contact. A centred hit pushes straight ahead. Off-centre hits can spin both vehicles. The tyres slow the resulting slide. A shunted vehicle can hit a third one, and blasts can move parked cars. Street motion stays on the road plane. See the [impact lab](../../../tools/impact/README.md) for a separate Jolt rollover experiment.
+With wrecks enabled the driver and other car exchange momentum at their first contact. A centred hit pushes straight ahead. Off-centre hits can spin both vehicles. The tyres slow the resulting slide. A shunted vehicle can hit a third one, and blasts can move parked cars. Ordinary driving stays on the road plane.
+
+**Rolling and landing.** A joined ride finds the road layer automatically while `Solid.take(town)` is active. Set `wrecks.flight_mask = 0` to keep road-plane motion, or supply a positive mask for a separately built static road. Update all three systems in the physics frame.
+
+```gdscript
+wrecks.feel(hulls)
+hulls.layer = 2                    # keep car hulls separate from the static road
+wrecks.breakable_mask = 4         # optional, match the layers used by props
+# Once per physics tick
+ride.step(dt, wish)
+wrecks.sync(ride)
+hulls.sync(Hulls.driving(ride.traffic, ride.models) + [{"id": "own", "folder": ride.folder, "at": ride.car.transform}], eye)
+```
+
+A blast that changes speed by at least 5 m/s or a hard collision at a closing speed of 17 m/s or more with that much kick transfers the affected cars to Jolt. These are estimates. The transfer needs a visible model and a static road directly below it. Other vehicles keep their lane simulation. `wrecks.flying` maps the active IDs to their rigid bodies. Ride and Fleet pause their movement of those models. Hulls withdraws the duplicate bullet bodies. Four wheel rays, the road and the remaining velocity determine how the car lands. Doors can separate under a lateral load. The estimated suspension and tyre forces live in `vehicles/free_chassis.gd`.
+
+A car resting upright on the street for 0.35 s returns to the road simulation with its dents. Steering and entry pause during the tumble. A stranded player car emits `ride.stuck` after 2.5 s at rest. Connect that signal to a transition calling `ride.rescue()`, which works even for an empty overturned car. A stranded traffic car waits for removal. A save restores a road pose and the damage. It does not replay a tumble or recover loose parts. Static lot displays and riders lack a driveable body. During a tumble a lane car's bullet hull acts as a static obstacle until that car itself changes to Jolt.
+
+`tests/anka_street_flight.gd` exercises a small blast, a missing road, automatic landing, a rollover, a rescue and a two-car handoff on an invented street. Pass `-- /path/to/town_right` to exercise a generated street instead. With a warm wreck on Linux, the launch and damage call took typically 5–20 ms with one 51 ms outlier in shared headless runs across right-driving, left-driving and elevated streets. This can hitch. GPU and target-device costs remain unmeasured. See also the [impact lab](../../../tools/impact/README.md).
 
 From about 40 km/h into a wall it is dead: `ride.stuck`
 says so after 3.6 s, again whenever somebody gets in, and `ride.rescue()` gives a whole one. `wreck.mortal = false` for a game in which it limps on. A dead one of the traffic stands with its hazard lights on, in everybody's way: for `wrecks.wait` seconds and until nobody looks, at most four times as long.
@@ -126,7 +144,7 @@ ruins.impact = lands.impact; ruins.report = lands.report     # dust and noise
 ruins.fell.connect(func(house, at): if ruins.inside(me) == house: ...)    # hurt me, or town.footing.standing(me)
 ```
 
-- An explosion of 100 kJ/m² at the wall opens it, by the `breaks` of its sheet: a rocket, a launched grenade or a charge at the wall does, a grenade in the street does not. A rocket leaves a hole of some 1.7 m. A bullet leaves a mark and no hole.
+- An explosion of 100 kJ/m² at the wall opens it, by the `breaks` of its sheet: a rocket, a launched grenade or a charge at the wall does, a grenade in the street does not. A rocket leaves a hole of some 1.7 m. A bullet leaves a mark on bare masonry. On a glazed front a direct hit can [crack and release a pane](../breaking/pane.md). A smaller blast can break the nearest exposed window bay even when the blocks stay in place.
 - The player's car goes through from 7 m/s, straight on, and keeps three quarters of its speed. It gets into the room and out again backwards. Slower, or into `concrete`, it stops as before.
 - Over an opening a triangle of blocks comes down and the rest carries itself. Wider than 5.5 m the wall above comes down too, and with half the walls of a storey gone so does the house. From four storeys on a house stands on columns and only loses walls: say what is true of yours in `ruins.framed`.
 - One walks in from the ground outside into the storey whose floor lies there. Where that floor is up to 1 m farther down, rubble makes a ramp. Farther, as beside a cellar on a hill, the hole is there and nobody gets in. A car breaks no wall whose floor lies more than 0.4 m off the street, but it drives through a hole that an explosion left there. Rooms that meet become one.

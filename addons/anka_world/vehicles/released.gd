@@ -61,7 +61,11 @@ static func door(car: Car, key: String, inherited: Vector3, kick: Vector3) -> Ri
 	for part: MeshInstance3D in pieces:
 		# Wreck.dress allocates a new deformation texture on every change.
 		# Duplicating each material freezes the current texture and cracks.
-		if part.material_override: part.material_override = part.material_override.duplicate()
+		if part.material_override:
+			part.material_override = part.material_override.duplicate()
+			if part.material_override is ShaderMaterial:
+				part.material_override.set_shader_parameter("bent_fraction", 1.)
+				part.material_override.set_shader_parameter("bent_before", null)
 		part.reparent(panel, true)
 	return panel
 
@@ -71,3 +75,40 @@ static func _gone(car: Car, finish: String) -> bool:
 	for index in car.wreck.gone:
 		if car.wreck.form.panes[index].finish == finish: return true
 	return false
+
+
+## Estimate hinge failure from the lateral velocity change at the door.
+## The frame is car-local. Avoid freeing either panel on a nose or roof hit.
+static func shear(car: Car, point: Vector3, delta: Vector3, carry: Vector3) -> RigidBody3D:
+	if not car.wreck or absf(delta.x) < 4.5 or point.y < .05 or point.y > 1.45: return null
+	var key := "door-fr" if point.x > 0. else "door-fl"
+	if not car.sheet.parts.has(key) or not car.body.parts.has(key): return null
+	var hinge: Vector3 = Car.Cabin.vector(car.sheet.parts[key].pivot)
+	var lever := point.z - hinge.z
+	if absf(point.x - hinge.x) > .52 or lever < -.16 or lever > 1.33: return null
+	# Estimate a weaker frame where the steel around the hinge is crushed.
+	var dent := minf(.35, car.wreck.at(hinge).length())
+	var strain := absf(delta.x) * clampf(.62 + .46 * lever, .5, 1.2)
+	if strain < 5.4 * (1. - dent): return null
+	var pieces: Array = car.body.parts[key]
+	if pieces.is_empty(): return null
+	var copies := []
+	var names := []
+	for mesh in pieces:
+		names.append(mesh.name)
+		var replacement: MeshInstance3D = mesh.duplicate()
+		replacement.visible = false
+		mesh.get_parent().add_child(replacement)
+		copies.append(replacement)
+	var outward := Vector3(signf(point.x), .35, -.14).normalized()
+	var panel := door(car, key, carry, car.global_basis * outward * minf(7., strain * .71))
+	if panel:
+		# Put the original names back once their siblings have left. Bodywork
+		# uses these names to look up materials after a repair.
+		for i in copies.size(): copies[i].name = names[i]
+		# A top-level Node3D inherits lifetime but no motion from the car.
+		panel.reparent(car, true)
+		car._repairs[key] = {"panel":panel, "pieces":copies}
+	else:
+		for copy in copies: copy.queue_free()
+	return panel

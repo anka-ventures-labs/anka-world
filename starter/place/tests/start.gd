@@ -109,6 +109,12 @@ func run() -> void:
 
 func drive(scene) -> void:
 	var ride = scene.ride
+	if scene.place.get("destruction", true):
+		check(ride.wrecks != null and ride.wrecks.flight_mask == 1 and scene.ruins != null, "No physical street or damage receiver")
+		await physics_frame
+		await physics_frame
+		check(scene.hulls.bodies.has("own"), "The player has no collision hull")
+
 	var stand: Vector3 = scene.town.footing.standing(ride.car.global_transform * Vector3(-1.7, 0, 0.3))
 	scene.walker.place(stand)
 	await process_frame

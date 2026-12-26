@@ -207,10 +207,11 @@ var _last := Transform3D()
 func drive(ride, dt: float) -> Dictionary:
 	var driver = ride.driver
 	for v in ride.traffic.vehicles:
-		if v.away or not v.loose or v.loose.velocity.length() < SLOW: continue
+		if v.away or not v.loose or v.loose.has("flying") or v.loose.velocity.length() < SLOW: continue
 		var there: Transform3D = ride.traffic.pose(v)
 		var left := run(v.id, there, there, Vector2(v.kind.width, v.kind.length) * 0.5, 1.5, v.loose.velocity, driver.drive.car.mass * 0.85 * v.kind.width / driver.kind.width, dt)
 		v.loose.velocity = v.loose.velocity.normalized() * left.speed
+	if ride.in_flight(): return {}
 	var now: Transform3D = ride.car.transform
 	var speed: float = driver.drive.speed
 	var velocity := -now.basis.z * speed

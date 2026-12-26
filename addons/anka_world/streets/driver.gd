@@ -298,7 +298,7 @@ func _collide(next: Transform3D, dt: float) -> Transform3D:
 	var spin := 0.0
 	var other := Vector2.ZERO
 	for v in traffic.vehicles:
-		if v.away: continue
+		if v.away or v.loose.has("flying"): continue
 		var body := Traffic.flat(traffic.pose(v))
 		var half := Traffic._half(v)
 		var speed: Vector3 = v.loose.velocity if v.loose else -body.basis.z * v.v

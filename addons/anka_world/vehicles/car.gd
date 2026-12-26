@@ -55,6 +55,13 @@ var _braking := 0.0
 var _thrust := 0.0
 var _sat := false
 var _shades := true
+# Visual estimate. The physical damage, hit hull and drive limits update now.
+const CRUMPLE_SECONDS := .115
+var _crumple := 1.
+var _last_grid: Texture3D
+var _last_depth := PackedFloat32Array()
+var _repairs := {}
+
 # Parsing a model takes a while, so a second car of the same kind copies the first. Meshes are shared, finishes are not.
 static var _read := {}
 
@@ -210,10 +217,24 @@ func wear(it: Wreck) -> void:
 	if wreck and wreck.changed.is_connected(_bent): wreck.changed.disconnect(_bent)
 	wreck = it
 	if it: it.changed.connect(_bent)
-	_bent()
+	_repair_doors()
+	_last_grid = null
+	_last_depth.clear()
+	_bent(false)
 
 
-func _bent() -> void:
+# A flying door leaves a hidden duplicate under the same hinge. This keeps
+# the car repairable even after the physical panel has left the scene.
+func _repair_doors() -> void:
+	for key in _repairs:
+		var item: Dictionary = _repairs[key]
+		if is_instance_valid(item.panel): item.panel.queue_free()
+		body.parts[key] = item.pieces
+		for mesh in item.pieces: mesh.visible = true
+	_repairs.clear()
+
+
+func _bent(live := true) -> void:
 	if body.finishes.is_empty(): return
 	var it := wreck if wreck else Wreck.new()
 	if wreck == null or not wreck.whole():
@@ -222,7 +243,18 @@ func _bent() -> void:
 			if sheet.parts[key].role not in ["wheel", "hub"]: continue
 			for node: MeshInstance3D in body.parts.get(key, []):
 				if node.material_override in body.finishes.values(): node.material_override = node.material_override.duplicate()
+	var dent := live and not it._field.is_empty() and it.depth != _last_depth
+	var clear := it._field.is_empty() or not live
+	if it.whole(): _repair_doors()
 	it.dress(body.finishes)
+	if dent or clear:
+		_crumple = 0. if dent else 1.
+		for mat in body.finishes.values():
+			mat.set_shader_parameter("bent_fraction", _crumple)
+			mat.set_shader_parameter("bent_prior", dent and _last_grid != null)
+			mat.set_shader_parameter("bent_before", _last_grid if dent else null)
+		_last_grid = it._picture if not it._field.is_empty() else null
+		_last_depth = it.depth.duplicate()
 	lights.out = it.dark()
 	_place(0.0)
 
@@ -312,6 +344,12 @@ func move(dt: float, to_speed: float, wheels: float, rain := 0.0, lever := 0.56)
 
 
 func _place(dt: float) -> void:
+	if _crumple < 1. and dt > 0.:
+		_crumple = minf(1., _crumple + dt / CRUMPLE_SECONDS)
+		var progress := 1. - (1. - _crumple) * (1. - _crumple)
+		for mat in body.finishes.values():
+			mat.set_shader_parameter("bent_fraction", progress)
+			if _crumple == 1.: mat.set_shader_parameter("bent_before", null)
 	_model.transform = springs.body() if wreck == null else springs.body() * wreck.lean()
 	# The body rides its springs, and the wheels stay on the ground.
 	var planted := _model.transform.affine_inverse()

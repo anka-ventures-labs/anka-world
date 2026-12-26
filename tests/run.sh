@@ -171,7 +171,7 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_cable.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA CABLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
-for case_id in impact_response impact_audio bending released eruption landing; do
+for case_id in impact_response impact_audio bending released eruption landing panes fragments repair street_flight; do
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 1600 --script "tests/anka_$case_id.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
   cat "$log"
   grep -q '^ANKA .* OK' "$log"
@@ -180,6 +180,12 @@ done
 for shot in blast wall roll; do
   "${GODOT:-godot}" --headless --fixed-fps 30 --path . --quit-after 300 --script tools/impact/stunts.gd -- "$shot" new "$work" test >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STUNT OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+done
+for shot in window timber freight house stop convoy flight; do
+  case "$shot" in window|timber|freight|house) reel=district ;; *) reel=road ;; esac
+  "${GODOT:-godot}" --headless --fixed-fps 30 --path . --quit-after 420 --script "tools/impact/$reel.gd" -- "$shot" new "$work" test >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA .* OK' "$log"
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
 done
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_contact.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
@@ -339,6 +345,14 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   grep '^ANKA WRECKS OK' "$log"
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
   python3 tests/fronts.py "$work" town_right town_left town_close
+  "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 1600 --script tests/anka_panes.gd -- "$work/dressed" "$work/town_right" "$work/town_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA PANES OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+  for town in town_right town_left town_high; do
+    "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 1600 --script tests/anka_street_flight.gd -- "$work/$town" >"$log" 2>&1 || { cat "$log"; exit 1; }
+    grep '^ANKA STREET FLIGHT OK' "$log"
+    if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+  done
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_ruins.gd -- "$work/dressed" "$work/town_close" "$work/town_high" >"$work/ruins.log" 2>&1 & ruins=$!
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_ruins.gd -- "$work/dressed" "$work/town_right" "$work/town_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA RUINS OK' "$log"

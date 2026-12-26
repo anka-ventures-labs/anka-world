@@ -14,6 +14,7 @@ var _view := MeshInstance3D.new()
 var _owners := {} # bit -> its shape
 var _counts := false # came off something
 var _landed := 0.0
+var _sampled := false
 var _before := [Vector3.ZERO, Vector3.ZERO] # how it went one and two steps ago: one engine tells of a landing late
 static var _rough: PhysicsMaterial
 
@@ -53,7 +54,7 @@ func settle(stands: bool) -> void:
 	var here := {}
 	for i in bits: here[i] = true
 	# The engine makes the whole body anew for every shape that comes or goes, unless the body is out of the world meanwhile.
-	var out := stands and is_inside_tree() and absi(_owners.size() - bits.size()) > 8
+	var out := is_inside_tree() and absi(_owners.size() - bits.size()) > 8
 	if out: PhysicsServer3D.body_set_space(get_rid(), RID())
 	for i in _owners.keys():
 		if here.has(i): continue
@@ -155,8 +156,22 @@ func leave() -> void:
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_landed -= state.step
 	var fast := maxf(_before[0].length(), _before[1].length())
-	_before = [state.linear_velocity, _before[0]]
-	if held or not contact_monitor or _landed > 0.0 or fast < HARD or state.get_contact_count() == 0: return
+	var sampled := _sampled
+	_sampled = true
+	var previous: Vector3 = _before[0]
+	_before = [state.linear_velocity, previous]
+	if held or not contact_monitor or _landed > 0.0 or state.get_contact_count() == 0: return
+	# A stationary crate hit by a moving object gains speed. A drop-only
+	# test misses it. Estimate crush work from the change in momentum,
+	# with the same safe drop allowance. Exclude already released pieces.
+	if sampled and not _counts and thing.fragmentation and thing.lies and thing.material == "wood":
+		var dv := state.linear_velocity - previous
+		var work: float = mass * (.5 * dv.length_squared() - 9.81 * thing.is_.drop)
+		if work > 0. and state.linear_velocity.length_squared() > previous.length_squared():
+			_landed = .12
+			_struck.call_deferred(state.get_contact_local_position(0), work, dv)
+			return
+	if fast < HARD: return
 	var lost := 0.5 * mass * maxf(fast * fast - state.linear_velocity.length_squared(), 0.0)
 	# A small drop does nothing at all.
 	lost -= mass * 9.81 * thing.is_.drop
@@ -168,3 +183,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 func _land(at: Vector3, lost: float, fast: float) -> void:
 	if not is_inside_tree() or held: return
 	thing._harm(self, at, lost, 0.15 + fast * 0.03, Vector3.ZERO, lost)
+
+
+func _struck(at: Vector3, work: float, delta: Vector3) -> void:
+	if not is_inside_tree() or held or _counts or thing._blows.has(self) or thing._is_busy(self): return
+	# Jolt supplied the impulse already. Give only its estimated crushing
+	# work and spread to the fracture graph.
+	thing._harm(self, at, work, .15 + delta.length() * .03, Vector3.ZERO, work)

@@ -51,6 +51,7 @@ func setup(for_game) -> void:
 			calls.setup(birds, JSON.parse_string(FileAccess.get_file_as_string(game.place.calls + "/calls.json")).kinds, game.growth.perches)
 	if not game.ride: return
 	car.setup(bank, voices, game.ride.car)
+	if game.ride.wrecks: car.enable_impacts(game.ride.driver)
 	game.ride.bumped.connect(func(closing): car.knock(closing, game.ride.seated and not game.ride.outside))
 
 

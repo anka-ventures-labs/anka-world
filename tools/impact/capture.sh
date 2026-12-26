@@ -24,5 +24,11 @@ done
 for mode in blast wall roll; do
     render_impact stunts "$mode" new
 done
+for mode in house window timber freight; do
+    render_impact district "$mode" new
+done
+for mode in stop convoy flight; do
+    render_impact road "$mode" new
+done
 python3 tools/impact_audio.py "$work/audio"
 python3 tools/impact/edit.py "$work" "$work/audio" "$work/videos"

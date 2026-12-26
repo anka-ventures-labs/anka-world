@@ -7,6 +7,8 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/dpi/allow_hidpi=true
 window/stretch/mode="canvas_items"
+[physics]
+3d/physics_engine="Jolt Physics"
 [rendering]
 renderer/rendering_method="forward_plus"
 textures/vram_compression/import_etc2_astc=true

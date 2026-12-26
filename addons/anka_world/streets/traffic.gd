@@ -573,6 +573,7 @@ func step(dt: float, others := []) -> void:
 	for v in vehicles:
 		if v.loose and not v.away: seen.append_array(_round(v.loose.pose, _half(v), v.loose.velocity))
 	for v in vehicles:
+		if v.loose.has("flying") and not v.away: continue
 		if v.loose and not v.away: _stray(v, dt)
 		else: _drive(v, dt, seen)
 
@@ -828,7 +829,7 @@ func send_off(v: Dictionary) -> void:
 func touched(at: Transform3D, half: Vector2, except := {}) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for v in vehicles:
-		if v.away or is_same(v, except): continue
+		if v.away or v.loose.has("flying") or is_same(v, except): continue
 		var there := pose(v)
 		if Vector2(there.origin.x - at.origin.x, there.origin.z - at.origin.z).length() > half.length() + _half(v).length(): continue
 		if Contact.overlap(at, flat(there), half, _half(v)).depth > 0.0: found.append(v)

@@ -24,6 +24,7 @@ var bodies := {}
 func take(from: Town) -> void:
 	let_go()
 	town = from
+	town.solid_roads = self
 	town.came.connect(_came)
 	town.left.connect(_left)
 	for id in town.shown: _came(id, town.shown[id])
@@ -31,6 +32,7 @@ func take(from: Town) -> void:
 
 func let_go() -> void:
 	if is_instance_valid(town):
+		if town.solid_roads == self: town.solid_roads = null
 		town.came.disconnect(_came)
 		town.left.disconnect(_left)
 	town = null

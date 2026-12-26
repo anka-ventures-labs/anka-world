@@ -18,6 +18,7 @@ extends Node3D
 
 const Blow := preload("../blow.gd")
 const Breakable := preload("../breaking/breakable.gd")
+const Pane := preload("../breaking/pane.gd")
 const Carve := preload("../breaking/carve.gd")
 const Cells := preload("../breaking/cells.gd")
 const Matter := preload("../matter.gd")
@@ -56,7 +57,11 @@ var matter := "brick"
 var framed := func(_house: int, storeys: int) -> bool: return storeys >= FRAMED
 var impact
 var report
-var fronts
+var fronts:
+	set(value):
+		fronts = value
+		if is_instance_valid(solid):
+			for body in solid.bodies.values(): _listen(body)
 var town: Town
 var solid
 ## {walls: [wall], storeys, foot, top, high: of a storey, middle, ring, yards: outlines in it that are no house, box, fallen}
@@ -257,6 +262,7 @@ func open(key: Vector3i, falls := false, stands := PackedInt32Array(), all := tr
 	if parts:
 		var thing := Breakable.new(matter, parts, hash(key))
 		thing.bending = bending
+		thing.fragmentation = true
 		thing.skin = _painted(seen.colour) if seen.has("colour") else _look("wall")
 		thing.inside = _look("inside")
 		# Mortar and plaster on both sides hold its ends, and the floor its foot. What lies on top holds nothing.
@@ -270,13 +276,19 @@ func open(key: Vector3i, falls := false, stands := PackedInt32Array(), all := tr
 		if has.open: continue
 		var hole: Rect2 = has.rect
 		# Behind shutters and in doors there is wood. STAND-IN
-		var of := "glass" if has.glass else "wood"
-		var pane := Breakable.new(of, [{"size": Vector3(hole.size.x, hole.size.y, 0.006 if has.glass else 0.04), "place": Transform3D(Basis(), Vector3(0, hole.size.y * 0.5, 0))}], hash([key, hole.position]))
-		var half: float = hole.size.x * 0.5 - 0.02
-		var up: float = hole.size.y - 0.02
-		pane.fixed = func(p: Vector3) -> bool: return absf(p.x) > half or p.y < 0.02 or p.y > up
-		pane.skin = _look(of)
-		pane.inside = _look(of)
+		var pane: Breakable
+		if has.glass:
+			pane = Pane.new(hole.size, hash([key, hole.position]))
+			pane.most = 24 # street budget. Several panes can break together.
+			if looks.has("glass"): pane.skin = looks.glass
+			pane.broke.connect(_glass.bind(row.house))
+		else:
+			pane = Breakable.new("wood", [{"size": Vector3(hole.size.x, hole.size.y, 0.04), "place": Transform3D(Basis(), Vector3(0, hole.size.y * 0.5, 0))}], hash([key, hole.position]))
+			var half: float = hole.size.x * 0.5 - 0.02
+			var up: float = hole.size.y - 0.02
+			pane.fixed = func(p: Vector3) -> bool: return absf(p.x) > half or p.y < 0.02 or p.y > up
+			pane.skin = _look("wood")
+			pane.inside = pane.skin
 		pane.transform = row.at.translated_local(Vector3(hole.get_center().x, hole.position.y, -0.1))
 		add_child(pane)
 		row.panes.append(pane)
@@ -405,7 +417,14 @@ func _look(name: String) -> Material:
 
 # --- what is drawn, and what stops a bullet
 
+func _listen(body) -> void:
+	if not is_instance_valid(body): return
+	if fronts and not Blow.feeler(body): Blow.feel(body, self)
+	elif not fronts and Blow.feeler(body) == self: body.remove_meta(Blow.FEELS)
+
+
 func _came(id: String, node: Node3D) -> void:
+	if solid: _listen(solid.bodies.get(id))
 	_drawn.erase(id)
 	var box := town.box(id).grow(0.5)
 	for key in bays: if box.has_point(bays[key].at.origin + Vector3.UP * 0.5): _cut(bays[key], id)
@@ -473,6 +492,74 @@ static func nothing() -> ShaderMaterial:
 
 # --- what hits it
 
+# Until a bay opens a single town mesh stops the blow. Look up the same
+# window rectangle as open() before paying for a room and physical glass.
+func struck(blow: Dictionary) -> Dictionary:
+	if not fronts or not town or blow.energy <= 0.0: return {}
+	if blow.shape >= 0 and is_instance_valid(blow.on):
+		var owner: Object = blow.on.shape_owner_get_owner(blow.on.shape_find_owner(blow.shape))
+		if not owner or owner.get_meta("finish", "") != "wall": return {}
+	var key := bay_at(blow.at, 0.08)
+	if key.x < 0 or houses[_walls[key.x].house].fallen: return {}
+	var place := _place(key)
+	var local: Vector3 = place[0].affine_inverse() * blow.at
+	var point := Vector2(local.x, local.y)
+	var holes: Array = bays[key].holes if bays.has(key) else fronts.seen(place[0], place[1]).get("openings", [])
+	for hole in holes:
+		if not hole.glass or hole.open or not hole.rect.has_point(point): continue
+		if not bays.has(key) and blow.energy * Breakable.GIVES.get(blow.kind, 1.0) < Pane.CRACK:
+			return {"surface": "glass"}
+		for pane in open(key).get("panes", []):
+			if not is_instance_valid(pane) or not pane is Pane or pane.shattered: continue
+			var p: Vector3 = pane.to_local(blow.at)
+			if absf(p.x) > pane.parts[0].size.x * 0.5 or p.y < 0.0 or p.y > pane.parts[0].size.y: continue
+			var hit := blow.duplicate()
+			hit.on = pane.chunks[0]
+			hit.at = pane.to_global(Vector3(p.x, p.y, 0.0))
+			var result: Dictionary = pane.struck(hit)
+			result.surface = "glass"
+			return result
+	return {}
+
+
+func _glass(at: Vector3, _what: String, energy: float, count: int, house: int) -> void:
+	if count == 0: return
+	_busy[house] = 40 # check access again even for a window hit long after the wall
+	if report: report.strike("glass", at, minf(energy, 20000.0))
+
+
+# A nearby blast can break glass without bringing down the masonry. Creating
+# a room is costly, so open only the nearest exposed glazed bay in this pass.
+# Windows in previously opened bays already hear blasts through Blow.BLASTS.
+func _rattle(at: Vector3, radius: float, energy: float, cover: int, opened: Array) -> void:
+	var best := Vector3i(-1, 0, 0)
+	var near := minf(radius, 6.0) # m, limit for whole fronts, estimated
+	for i in _near(at, near):
+		if not _walls.has(i): continue
+		var one: Dictionary = _walls[i]
+		if houses[one.house].fallen: continue
+		var key := bay_at(at, near, i)
+		if key.x < 0 or key in opened or bays.has(key) or _shut(key): continue
+		var place := _place(key)
+		var p: Vector3 = place[0].affine_inverse() * at
+		if p.z <= 0.0: continue
+		for hole in fronts.seen(place[0], place[1]).get("openings", []):
+			if not hole.glass or hole.open: continue
+			var edge := Vector2(p.x, p.y).clamp(hole.rect.position, hole.rect.end)
+			var point: Vector3 = place[0] * Vector3(edge.x, edge.y, -0.1)
+			var d := maxf(point.distance_to(at), 0.4)
+			if d >= near or energy / (d * d) * (1.0 - d / radius) < Pane.RELEASE: continue
+			if cover:
+				var face: Vector3 = place[0] * Vector3(edge.x, edge.y, 0.01)
+				var query := PhysicsRayQueryParameters3D.create(at, face, cover)
+				if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
+			near = d
+			best = key
+	if best.x >= 0:
+		for pane in open(best).get("panes", []):
+			if pane is Pane: pane.blast(at, radius, energy, cover)
+
+
 ## An explosion, as blow.gd's group gets it.
 func blast(at: Vector3, radius: float, energy: float, cover := 0) -> void:
 	if town == null or not (energy > 0.0 and radius > 0.0 and at.is_finite()): return
@@ -494,6 +581,7 @@ func blast(at: Vector3, radius: float, energy: float, cover := 0) -> void:
 				var q := Vector3(clampf(p.x, bay * wide, (bay + 1) * wide), clampf(p.y, storey * house.high, (storey + 1) * house.high), 0.0)
 				var d := maxf(p.distance_to(q), 0.4)
 				if d < radius and energy / (d * d) * (1.0 - d / radius) >= OPENS and not bays.has(Vector3i(i, bay, storey)): opened.append(Vector3i(i, bay, storey))
+	if fronts: _rattle(at, radius, energy, cover, opened)
 	for key in opened: for pane in open(key).get("panes", []): pane.blast(at, radius, energy)
 	for key in bays:
 		var row: Dictionary = bays[key]
@@ -838,7 +926,7 @@ func fall(number: int) -> void:
 	if slabs.size() > PIECES:
 		slabs.shuffle()
 		slabs.resize(PIECES)
-	var each := clampi(PIECES / maxi(slabs.size(), 1), 1, 7)
+	var each := clampi(PIECES / maxi(slabs.size(), 1), 1, 11)
 	house.pieces = []
 	for slab in slabs: _slab(slab[0], slab[1], slab[2], house, each)
 	_heap(house, true)
@@ -879,7 +967,12 @@ func _broken(size: Vector3, many: int, look: String, skin: Material) -> Array:
 	var key := [size.snapped(Vector3.ONE * 0.01), many, look, skin.get_instance_id(), randi() % 3]
 	if _shards.has(key): return _shards[key]
 	var sites := PackedVector3Array()
-	for i in many: sites.append(Vector3(randf_range(-0.48, 0.48), randf_range(-0.48, 0.48), randf_range(-0.48, 0.48)) * size)
+	for i in many:
+		var spot := Vector3(randf_range(-.48, .48), randf_range(-.48, .48), randf_range(-.48, .48))
+		# Small chips at one crushed edge, broader pieces across the span.
+		if many >= 6 and i >= many - 3:
+			spot = (sites[0] / size + spot * .24).clamp(-Vector3.ONE * .49, Vector3.ONE * .49)
+		sites.append(spot * size)
 	var out := []
 	for piece: Cells.Piece in Cells.cut(Cells.box(size), sites):
 		var tools := [SurfaceTool.new(), SurfaceTool.new()]
@@ -922,14 +1015,36 @@ func _slab(at: Transform3D, size: Vector3, look: String, house: Dictionary, each
 		body.add_child(seen)
 		add_child(body)
 		body.transform = at.translated_local(piece.at)
-		body.linear_velocity = into * randf_range(-1.5, 3.5) * low + Vector3(randf_range(-1, 1), randf_range(-2.5, -0.5), randf_range(-1, 1))
-		body.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.6 + low * 1.5)
+		var velocity := into * randf_range(-1.5, 3.5) * low + Vector3(randf_range(-1, 1), randf_range(-2.5, -0.5), randf_range(-1, 1))
+		var spin := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.6 + low * 1.5)
+		# In a full collapse, let lower walls start before the floors above.
+		# Estimate 0.09 s per storey, capped for high rises. Individual slabs
+		# above isolated breaches are already unsupported and drop at once.
+		var delay := clampf((body.position.y - house.foot - house.high * .8) / house.high * .09, 0., .35) if house.has("pieces") else 0.
+		if delay > 0.:
+			body.set_meta("awaiting_release", true)
+			body.sleeping = true
+			body.freeze = true
+			get_tree().create_timer(delay, false, true).timeout.connect(_release_slab.bind(body, velocity, spin))
+		else:
+			_release_slab(body, velocity, spin)
 		if house.has("pieces"): house.pieces.append(body)
 		_falling.append([body, _frame + (12.0 + randf() * 2.0) * Engine.physics_ticks_per_second, house.foot - 2.5])
 
 
+func _release_slab(piece, velocity: Vector3, spin: Vector3) -> void:
+	if not is_instance_valid(piece) or piece.is_queued_for_deletion(): return
+	if piece.has_meta("awaiting_release"): piece.remove_meta("awaiting_release")
+	piece.freeze = false
+	piece.sleeping = false
+	piece.linear_velocity = velocity
+	piece.angular_velocity = spin
+
+
 # What lies still becomes one thing to draw and one to stand on.
 func _merge(house: Dictionary) -> void:
+	for piece in house.pieces:
+		if is_instance_valid(piece) and piece.has_meta("awaiting_release"): return
 	var by := {}
 	var body := StaticBody3D.new()
 	body.set_meta("surface", matter)

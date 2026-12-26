@@ -2,6 +2,11 @@
 // xyz: metres it moved. w: above 0 how much it was squeezed along the car, which folds it, below 0 how much it was scraped.
 uniform bool bends = false;
 uniform sampler3D bent_grid : filter_linear, repeat_disable, hint_default_black;
+// The hit changes the physical grid immediately. Ease the visible metal
+// from the previous hit over the short collapse interval of the shell.
+uniform sampler3D bent_before : filter_linear, repeat_disable, hint_default_black;
+uniform float bent_fraction = 1.;
+uniform bool bent_prior = false;
 uniform vec3 bent_from;
 uniform vec3 bent_step = vec3(1.);
 // Metres from the middle to where a bonnet ends.
@@ -9,7 +14,11 @@ uniform float bent_lid = .7;
 
 vec4 bent_by(vec3 p) {
 	vec3 many = vec3(textureSize(bent_grid, 0));
-	return textureLod(bent_grid, ((p - bent_from) / bent_step + .5) / many, 0.);
+	vec3 uvw = ((p - bent_from) / bent_step + .5) / many;
+	vec4 now = textureLod(bent_grid, uvw, 0.);
+	if (bent_fraction >= 1.) return now;
+	vec4 previous = bent_prior ? textureLod(bent_before, uvw, 0.) : vec4(0.);
+	return mix(previous, now, bent_fraction);
 }
 
 float bent_seed(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }

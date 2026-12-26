@@ -5,6 +5,7 @@ extends RigidBody3D
 ## Wheel attachment points and radii come from the pack. Rates, friction,
 ## hull proportions and centre height are estimates for passenger vehicles.
 const Car := preload("car.gd")
+const Released := preload("released.gd")
 const Blow := preload("../blow.gd")
 signal collision(at: Vector3, speed: float, energy: float)
 var car: Car
@@ -16,6 +17,8 @@ var drive_force := 0.0 # N, shared over the four wheels
 var friction := .94
 var wheels := {}
 var grounded := 0
+var latch_failure := false
+var _stresses := []
 var _before := Vector3.ZERO
 var _spin := Vector3.ZERO
 var _cool := 0.0
@@ -67,15 +70,21 @@ func _box(size: Vector3, at: Vector3) -> void:
 	piece.position = at
 	add_child(piece)
 
+func load_panels(point: Vector3, impulse: Vector3) -> void:
+	if latch_failure:
+		_stresses.append([to_local(point), global_basis.inverse() * impulse / mass])
+
+
 func struck(blow: Dictionary) -> Dictionary:
 	if blow.kind=="blast":
+		load_panels(blow.at, blow.way * blow.get("vehicle_push", blow.push))
 		apply_impulse(blow.way * blow.get("vehicle_push", blow.push), blow.at - global_position)
 	else:
 		apply_impulse(blow.way * blow.push, blow.at - global_position)
 	return car.wreck.hit(blow,global_transform) if car.wreck else {}
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-	if not car: return
+	if not is_instance_valid(car): return
 	var t := state.transform
 	var up := t.basis.y
 	var query := PhysicsRayQueryParameters3D.new()
@@ -114,6 +123,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var work := 0.
 	var point := Vector3.ZERO
 	var direction := Vector3.ZERO
+	var surface := RID()
+	var width := .65
 	for i in state.get_contact_count():
 		var p := state.get_contact_local_position(i)
 		var normal := state.get_contact_local_normal(i)
@@ -134,20 +145,42 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			best = speed
 			point = p
 			direction = normal
+			surface = state.get_contact_collider(i) if state.get_contact_collider_object(i) is StaticBody3D else RID()
 	if direction!=Vector3.ZERO and _cool<=0.:
 		_cool = .18
 		var local_push := t.basis.inverse() * direction
+		# A full-width barrier gives Jolt contact points on both edges.
+		# Use their footprint once, instead of spending the entire work
+		# on the corner chosen by the contact enumeration order.
+		if surface.is_valid() and absf(local_push.z) > .8:
+			var patch := AABB(t.affine_inverse() * point, Vector3.ZERO)
+			for j in state.get_contact_count():
+				if state.get_contact_collider(j) != surface: continue
+				if state.get_contact_local_normal(j).dot(direction) < .96: continue
+				patch = patch.expand(t.affine_inverse() * state.get_contact_local_position(j))
+			if patch.size.x > .45:
+				point = t * patch.get_center()
+				width = patch.size.x * .5 + .04
+				var arm := (point - t * center_of_mass).cross(direction)
+				work = .5 * best * best / (1. / mass + arm.dot(state.inverse_inertia_tensor * arm))
 		# The crush grid has a roof but no underside. Landing on the
 		# suspension still sounds a hit without folding the roof inward.
 		if car.wreck and local_push.y <= maxf(absf(local_push.x), absf(local_push.z)):
-			car.wreck.press(t.affine_inverse()*point,local_push,work,{"wide":.65})
+			car.wreck.press(t.affine_inverse()*point,local_push,work,{"wide":width})
+		load_panels(point,direction*(2.*work / best))
 		collision.emit(point,best,work)
 	_before = state.linear_velocity
 	_spin = state.angular_velocity
 
 func _physics_process(dt:float) -> void:
-	if not car: return
+	if not is_instance_valid(car): return
 	car.global_transform = global_transform
+	for hit in _stresses:
+		var point: Vector3 = hit[0]
+		var carried := linear_velocity + angular_velocity.cross(global_basis * (point - center_of_mass))
+		var part := Released.shear(car, point, hit[1], carried)
+		if part: part.collision_mask = road_mask | breakable_mask
+	_stresses.clear()
 	if breakable_mask and _cool<=0.: _bumper(dt)
 	car.speed = -global_basis.z.dot(linear_velocity)
 	car.wheel_angle = steering
@@ -169,16 +202,26 @@ func _bumper(dt: float) -> void:
 		var front := global_transform*Vector3(span*offset,.6,-Car.ends(car.sheet).x+.1)
 		var query := PhysicsRayQueryParameters3D.create(front,front+linear_velocity*(dt*2.1)-global_basis.z*.1,breakable_mask,[get_rid()])
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
-		if not hit or not hit.collider.has_meta("breakable") or not hit.collider.freeze: continue
-		var closing: float = -hit.normal.dot(linear_velocity)
+		if not hit or not hit.collider.has_meta("breakable"): continue
+		var chunk := hit.collider as RigidBody3D
+		if not chunk: continue
+		var relative := linear_velocity
+		var amount := mass
+		if not chunk.freeze:
+			# Only a whole mobile prop. Jolt handles the loose fragments.
+			var thing = chunk.get_meta("breakable")
+			if not thing.lies or chunk._counts or thing.chunks.size() != 1: continue
+			relative -= chunk.linear_velocity + chunk.angular_velocity.cross(hit.position-chunk.to_global(chunk.center_of_mass))
+			amount = mass*chunk.mass/(mass+chunk.mass)
+		var closing: float = -hit.normal.dot(relative)
 		if closing<=2.: continue
-		var energy := .5*mass*closing*closing
-		var blow := Blow.of(hit.position,linear_velocity,energy,mass*closing,"car",{"wide":span,"on":hit.collider,"normal":hit.normal})
+		var energy := .5*amount*closing*closing
+		var blow := Blow.of(hit.position,relative,energy,amount*closing,"car",{"wide":span,"on":hit.collider,"normal":hit.normal})
 		var response := Blow.land(blow)
 		if not response.get("broke",false): return
 		_cool = .18
 		var moving: float = response.get("mass",0.)
-		var work := energy*.5*moving/(mass+moving)
+		var work := energy*.5*moving/(mass+moving) if amount == mass else energy*.5
 		if car.wreck: car.wreck.press(to_local(hit.position),global_basis.inverse()*hit.normal,work,{"wide":span})
 		collision.emit(hit.position,closing,work)
 		return

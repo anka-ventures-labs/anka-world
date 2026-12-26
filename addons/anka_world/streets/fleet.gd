@@ -173,7 +173,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_clock = _traffic.clock
 	var rows := []
 	for v in _traffic.vehicles:
-		if v.kind.has("model"): rows.append({"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake})
+		if v.kind.has("model"): rows.append({"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake, "flying": v.loose.has("flying")})
 	show_rows(rows, step, dt, camera, now)
 
 
@@ -215,6 +215,12 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 				continue
 			made = true
 		var car := _car(id, row.model)
+		if row.get("flying", false):
+			# FreeChassis owns the transform, suspension and wheel speed.
+			_was.erase(id)
+			car.visible = true
+			car.show_at(dt, camera, now.merged({"turn": 2, "slowing": true}, true))
+			continue
 		var ends := Car.ends(car.sheet)
 		var at: Transform3D = row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5))
 		var speed: float = row.v

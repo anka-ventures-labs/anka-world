@@ -67,7 +67,11 @@ wreck.heal()
 
 In a town `../streets/wrecks.gd` does all that. One coarse grid says where each place of the car has gone. The finishes bend the full model by it on the graphics card, and glass, lamps, tyres, wheels and the hull for bullets ask the same grid.
 
-For a free 3D wreck, add a `free_chassis.gd` body beside a loaded car and call `take(car, velocity, kilograms)` once. Remove the road hull and stop updating that car through Ride first. Four rays provide suspension. Set `road_mask` for the ground and `breakable_mask` to sweep the bumper against breakables. The hull, spring rates and friction are estimates. There is no automatic swap back to lane driving.
+For a free 3D wreck, add a `free_chassis.gd` body beside a loaded car and call `take(car, velocity, kilograms)` once. Remove the road hull and stop updating that car through Ride first. Four rays provide suspension. Set `road_mask` for the ground and `breakable_mask` to sweep the bumper against breakables. The hull, spring rates and friction are estimates. For automatic handoff and recovery use [street wrecks](../streets/README.md) over a Solid road.
+
+A live dent updates the drive limits immediately. The renderer blends from the previous deformation grid for an estimated 115 ms. Loading an existing wreck shows the final shape straight away. Two contacts at opposite edges of the same static barrier share a footprint. A 56 km/h full-width rigid-body run produced a peak front displacement of about 42 cm. The crash-test table below uses a different measure, the average across the nose. The rigid collision hull stays approximate. This is a deformation grid on a rigid body, with extra suspension heave on the road model.
+
+In street motion severe lateral loads can tear off a front door. The model estimates hinge strength from the contact position, speed change and damage around the hinge. The cabin is not a deformable safety cage. The separated panel has its own collision hull and inherits velocity. Repair replaces the door and frees that panel. Despawning the car also retires it. Loose panels and their motion do not persist in a save. `tests/anka_repair.gd` checks repeated detachment, rescue, despawn and spring settling.
 
 Call `Released.door(car, key, inherited_velocity, kick)` after the dent to release a door. The caller owns the new rigid body and decides its lifetime. See the [impact lab](../../../tools/impact/README.md) for examples, costs and limits.
 
@@ -98,5 +102,5 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: automatic part separation, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: other detachable panels, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

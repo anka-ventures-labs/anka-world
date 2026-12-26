@@ -1,4 +1,4 @@
-"""Atum contact Foley. Generate a dry mono kit and six stereo review tracks.
+"""Atum contact Foley. Generate a dry mono kit and stereo review tracks.
 All excitation, resonances and spaces are synthesized from scratch. No samples.
 Run with Python, NumPy and SciPy. First argument is a scratch output folder.
 """
@@ -188,15 +188,26 @@ def export(name, x):
 def pitch(x, rate):
     return np.interp(np.arange(0,len(x)-1,rate),np.arange(len(x)),x)
 
+def timber():
+    t = time(.96)
+    x = 0*t
+    add(x,body(159,85,.04),0,.82)
+    for dt in sorted(U.gamma(1.12,.058,34)):
+        a = time(.135)
+        f = random(165.,780.)
+        tap = (np.sin(a*f*6.283) + .72*np.sin(a*f*16.72) + .65*noise(a,1400,8700))
+        add(x,env(a,.011)*tap,dt,random(.07,.69))
+    return headroom(x,.87)
+
 def render(name, sounds, fast):
-    t = time(4)
+    t = time(6 if name=='house' else 4)
     output = np.zeros((len(t),2))
     def place(clip, delay=0, gain=1, pan=0, rate=1):
         x = pitch(sounds[clip],rate)*gain
         for channel,side in enumerate([-1,1]):
             amp = np.sqrt((1+side*pan)*.5)
             add(output[:,channel],x,HIT+delay+max(0,-side*pan)*.00048,amp)
-    if name != 'blast':
+    if name not in ('blast','house','window','flight','timber','freight'):
         place('approach',-1,1.15 if fast else .87,-.29)
         place('contact',0,1.12 if fast else .96,0,.94 if fast else 1.075)
         place('buckle',.009,1.07,.15,random(.88,1.13))
@@ -242,6 +253,46 @@ def render(name, sounds, fast):
         place('contact',.58,.47,.14,.70)
         place('panel',.77,.56,.46,.69)
         place('panel',1.45,.35,-.40)
+    elif name == 'house':
+        place('blast',0,1.03,-.18,1.09)
+        place('glass',.01,.67,.28,.99)
+        for delay, pan, gain, speed in [(0,-.24,.77,1.),(.33,.36,.7,.84),(.85,-.46,.43,1.13),
+                                      (1.71,.28,.58,.85),(2.13,-.22,.97,.6),(2.61,.33,.96,.79),
+                                      (2.91,-.44,.78,1.15),(3.38,.12,.42,1.22)]:
+            place('rubble',delay,gain,pan,speed)
+        for delay in (1.73,2.18,2.62,2.98):
+            place('contact',delay,.71,random(-.4,.4),random(.48,.74))
+    elif name == 'window':
+        place('timber',-.60,.32,-.12,2.35)
+        place('glass',-.599,.19,-.15,2.32)
+        place('contact',0,.40,-.1,1.95)
+        place('glass',.004,1.16,-.1,.91)
+        place('glass',.26,.67,.34,1.12)
+        place('glass',.54,.48,-.52,1.25)
+    elif name in ('freight','timber'):
+        if name=='freight':
+            place('approach',-1,1.05,-.32)
+            place('slide',.33,.46,.31,1.11)
+        place('contact',0,.76,-.1,1.17)
+        for d in [0.,.06,.14,.28,.41,.64,1.06]:
+            place('timber',d,1./(1.+4.*d),random(-.6,.6),random(.61,1.46))
+    elif name == 'stop':
+        place('glass',.049,.46,-.16,.96)
+        place('buckle',.069,.54,.1,.77)
+        place('scrape',.14,.4,.22,1.12)
+    elif name == 'convoy':
+        place('glass',.07,.52,.34,.96)
+        place('slide',.08,.74,-.24,.86)
+        place('scrape',.14,.55,.14,.93)
+    elif name == 'flight':
+        place('blast',0,1.13,-.31)
+        place('glass',.025,.68,-.22)
+        place('buckle',.077,.52,-.14,1.26)
+        place('panel',.54,.69,-.59)
+        place('contact',1.14,.97,.36,.88)
+        place('buckle',1.17,.75,.27,.83)
+        place('contact',1.89,.66,.31,.87)
+        place('slide',1.94,.38,.32,1.2)
     # Outdoor early reflections and scattering from surrounding surfaces.
     for channel in [0,1]:
         v = time(1.75)
@@ -260,7 +311,7 @@ def render(name, sounds, fast):
     sidechain = uniform_filter1d(follower,size=480)
     output *= (1/np.maximum(.17,sidechain)**.31)[:,None]
     output = .86*np.tanh(output*1.28)
-    output *= np.interp(t,[0,.04,3.78,4],[0,1,1,0])[:,None]
+    output *= np.interp(t,[0,.04,t[-1]-.22,t[-1]],[0,1,1,0])[:,None]
     wavfile.write(OUT/(name+'.wav'),SR,(output*32767).astype('<i2'))
     print(name, 'RMS dB by half-second', np.round(10*np.log10(np.mean(output.reshape(8,-1)**2,axis=1)),1))
 
@@ -271,3 +322,6 @@ if __name__=='__main__':
         export(key, x)
     for name in ['rear','offset','side','wall','blast','roll']:
         render(name,sounds,name!='rear')
+    sounds['timber'] = timber()
+    for name in ['house','window','timber','freight','stop','convoy','flight']:
+        render(name,sounds,True)

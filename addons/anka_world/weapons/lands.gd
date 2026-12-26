@@ -56,6 +56,8 @@ func cut(hit: Dictionary) -> Dictionary:
 func _land(blow: Dictionary, energy: float, heard := true) -> Dictionary:
 	var surface := Blow.surface(blow.on, blow.shape)
 	var came := Blow.land(blow)
+	# A complete facade can have a glass window behind its shared wall mesh.
+	surface = came.get("surface", surface)
 	_mark(blow, came, energy, heard, surface)
 	landed.emit(blow, came, surface)
 	return came
@@ -112,7 +114,8 @@ func _scatter(flying: Array[Dictionary], felt: Dictionary) -> void:
 		if took[key] <= EACH and (who or hit.collider is RigidBody3D):
 			felt[key] = true
 			var came := Blow.land(blow)
-			landed.emit(blow, came, Blow.surface(hit.collider, hit.shape))
+			hit.surface = came.get("surface", Blow.surface(hit.collider, hit.shape))
+			landed.emit(blow, came, hit.surface)
 			hit.broke = came.get("broke", false)
 	# Which of them is seen is left to chance, or all would lie where the grenade lay.
 	var seen := 0
@@ -125,7 +128,7 @@ func _scatter(flying: Array[Dictionary], felt: Dictionary) -> void:
 		on[hit.collider] = on.get(hit.collider, 0) + 1
 		if hit.distance < CRATER or on[hit.collider] > EACH_MARKS: continue
 		seen += 1
-		_mark(Blow.out_of(hit, "fragment"), {"broke": hit.get("broke", false)}, hit.energy)
+		_mark(Blow.out_of(hit, "fragment"), {"broke": hit.get("broke", false)}, hit.energy, true, hit.get("surface", Blow.surface(hit.collider, hit.shape)))
 
 
 # Something came apart, by a blow or where it landed.

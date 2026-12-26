@@ -35,6 +35,8 @@ var plan := {}
 var footing: Footing
 ## The open ground around it, for land.take(), or {}.
 var ground := {}
+## Present while a Solid supplies the collision geometry for this town.
+var solid_roads: Node
 var shown := {}
 var _rows := {}
 var _task := -1

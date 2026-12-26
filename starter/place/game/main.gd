@@ -11,6 +11,10 @@ const Wet := preload("res://addons/anka_world/weather/wet.gd")
 const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
+const Solid := preload("res://addons/anka_world/streets/solid.gd")
+const Hulls := preload("res://addons/anka_world/streets/hulls.gd")
+const Ruins := preload("res://addons/anka_world/streets/ruins.gd")
+const Wrecks := preload("res://addons/anka_world/streets/wrecks.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
@@ -39,6 +43,9 @@ var walker := Walker.new()
 var camera := Camera3D.new()
 var town: Town
 var ride: Ride
+var wrecks: Wrecks
+var ruins: Ruins
+var hulls: Hulls
 var dash: Dash
 var parked: Parked
 var visitors: Visitors
@@ -159,6 +166,23 @@ func drive_in(start: Vector3) -> void:
 	if door.distance_to(start) < 15.0: walker.place(door)
 	dash = Dash.new()
 	dash.setup(ride)
+	if place.get("destruction", true) and not OS.get_cmdline_user_args().has("--capture"):
+		var solid := Solid.new()
+		add_child(solid)
+		solid.take(town)
+		ruins = Ruins.new()
+		ruins.bending = true
+		add_child(ruins)
+		ruins.take(town, solid)
+		ruins.join(ride)
+		hulls = Hulls.new()
+		hulls.layer = 2
+		add_child(hulls)
+		wrecks = Wrecks.new()
+		add_child(wrecks)
+		wrecks.join(ride)
+		wrecks.feel(hulls)
+		wrecks.breakable_mask = 4
 
 
 # The car drives by itself to the next of the places worth seeing, `sights` in data/place.json, and without any to somewhere far off.
@@ -241,6 +265,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"): Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+func _physics_process(dt: float) -> void:
+	if not ride or not wrecks or not hud: return
+	var seated := state() == "car"
+	var wish: Vector2 = hud.keys.way("move", state()) if seated else Vector2.ZERO
+	ride.step(dt, wish, seated and hud.keys.held("brake", "car"), rain, walker.body)
+	wrecks.sync(ride)
+	var rows := Hulls.driving(ride.traffic, ride.models)
+	rows.append({"id": "own", "folder": ride.folder, "at": ride.car.transform})
+	hulls.sync(rows, camera.position)
+
+
 func _process(dt: float) -> void:
 	clock.step(dt)
 	_sky += dt
@@ -249,7 +284,7 @@ func _process(dt: float) -> void:
 	wet.step(dt, rain)
 	var wish: Vector2 = hud.keys.way("move", state())
 	var seated := state() == "car"
-	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body)
+	if ride and not wrecks: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body)
 	if seated:
 		camera.global_transform = ride.eye(dt, yaw, pitch)
 		walker.body = ride.car.position
@@ -277,7 +312,10 @@ func _notification(what: int) -> void:
 
 func snapshot() -> Dictionary:
 	# A car that is not there today, because its files are not, is still in the save tomorrow.
-	return kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {})}, true)
+	var data := kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {})}, true)
+	if ride and wrecks: data.wreck = wrecks.state()
+	if ruins: data.ruins = ruins.state()
+	return data
 
 
 func restore(from: Dictionary) -> void:
@@ -287,6 +325,8 @@ func restore(from: Dictionary) -> void:
 	clock.held = from.held
 	rain = from.rain
 	yaw = from.yaw
+	if ruins and from.get("ruins") and ruins.state().is_empty(): ruins.restore(from.ruins)
+	if ride and wrecks: wrecks.restore(from.get("wreck", {}), ride.folder)
 	if ride: ride.restore(from.ride, from.at)
 	# Streets may have changed since, or be gone.
 	var at: Vector3 = town.footing.standing(from.at) if town else from.at

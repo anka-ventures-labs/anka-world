@@ -140,6 +140,7 @@ func _in_a_lane(at: Transform3D, off: float) -> bool:
 
 ## Exactly there, as from a saved game.
 func set_down(at: Transform3D) -> void:
+	if wrecks: wrecks.ground_car("own")
 	driver.place(at.origin, at.basis.get_euler().y)
 	for v in traffic.touched(driver.pose, _half + Vector2.ONE * 0.3): traffic.send_off(v)
 	car.transform = driver.stand(0.0)
@@ -156,7 +157,10 @@ func _gap(at: Transform3D, from: Vector3) -> float:
 	return Vector2(maxf(absf(p.x) - _half.x, 0.0), maxf(absf(p.z) - _half.y, 0.0)).length()
 
 
-func near(from: Vector3) -> bool: return not seated and away(from) < arm and absf(from.y - car.position.y) < 2.5
+func in_flight() -> bool: return is_instance_valid(wrecks) and wrecks.flying.has("own")
+
+
+func near(from: Vector3) -> bool: return not in_flight() and not seated and away(from) < arm and absf(from.y - car.position.y) < 2.5
 
 
 ## The eye goes over from where the camera is.
@@ -168,7 +172,7 @@ func enter(camera: Camera3D = null) -> void:
 
 ## Out, to the place that it returns: at the driver's door, or wherever else one can stand. INF while the car moves, or if there is no such place.
 func leave() -> Vector3:
-	if absf(driver.speed()) > 0.6: return Vector3.INF
+	if in_flight() or absf(driver.speed()) > 0.6: return Vector3.INF
 	var at := Vector3.INF
 	# On a bridge there is ground below as well, so it matters how high the car stands.
 	var stands := Transform3D(driver.pose.basis, Vector3(driver.pose.origin.x, car.position.y, driver.pose.origin.z))
@@ -216,7 +220,7 @@ func _begin(camera: Camera3D) -> void:
 
 
 ## Drives there by itself until a key is pressed. False if no way leads there.
-func go(to: Vector3) -> bool: return seated and driver.go(to)
+func go(to: Vector3) -> bool: return seated and not in_flight() and driver.go(to)
 
 
 ## Drives to some place far off, for whoever only wants to look out of the window. False if no way leads anywhere.
@@ -234,7 +238,7 @@ func wander() -> bool:
 
 ## Out of any trouble. Do it in the dark. Whoever has got out by then has no more trouble, and may stand where it would go.
 func rescue() -> void:
-	if not seated: return
+	if not seated and not in_flight(): return
 	if wrecks:
 		wrecks.heal("own")
 		driver.worn = {}
@@ -250,9 +254,13 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 	var all := people.duplicate()
 	# Nobody brakes for whoever walks under a bridge.
 	if not seated and walker != Vector3.INF and not town.footing.below(walker): all.append({"at": walker, "radius": 0.4})
+	var free := in_flight()
 	var parts := ceili(left * 30.0 - 0.01)
 	for i in parts:
 		var part := left / parts
+		if free:
+			traffic.step(part, all + driver.seen())
+			continue
 		if seated: driver.step(part, clampf(wish.y, -1, 1), clampf(-wish.x, -1, 1), hand, rain)
 		elif driver.hard and (driver.drive.skidding or absf(driver.speed()) > .01):
 			# A blast can reach an empty car. The parking brake remains on.
@@ -260,8 +268,11 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 			if absf(driver.speed()) <= .01 and absf(driver.drive.spin) < .025:
 				driver.drive.stop(driver.pose.basis.get_euler().y)
 		traffic.step(part, all + driver.seen())
-	car.transform = driver.stand(left)
+	if not free: car.transform = driver.stand(left)
 	if bumps: bumps.drive(self, left)
+	if free:
+		_solid(walker)
+		return
 	car.move(left, driver.speed(), driver.wheel_angle, rain)
 	_door += left
 	# Open, and shut again, while somebody gets in or out.
