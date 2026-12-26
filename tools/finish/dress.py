@@ -468,26 +468,36 @@ class Dress:
         x, z = float(x), float(z)
         self.plants.setdefault(kind, []).append([x, float(self.land.height(x, z)), z, float(self.dice.uniform(0, 6.283)), float(size)])
 
-    def green(self, sheet):
-        L, how = self.land, self.how["plants"]
-        tall = {k: [max(v["height"] for v in p["variants"]), max(v["reach"] for v in p["variants"])] for k, p in sheet.items()}
-        def grown(kind, x, z, size):
-            self.tree(kind, x, z, size)
-            if tall[kind][0] > 3: self.trunks.append([x, 0, z, float(L.height(x, z)) + tall[kind][0] * size, tall[kind][1] * size])
-        for name in how["street"]["kinds"], how["yard"]["kinds"]:
-            for k in name:
-                if k not in sheet: raise SystemExit(f"The pack wants the plant {k}, which its plants do not have: {', '.join(sheet)}")
-        # Grounds of schools and the like were planned before all this. In paving a tree stands in an edging.
+    @staticmethod
+    def tall(sheet): return {k: [max(v["height"] for v in p["variants"]), max(v["reach"] for v in p["variants"])] for k, p in sheet.items()}
+
+    def grown(self, sheet, kind, x, z, size):
+        """A tree, and what of it stands in the way of light and views if it is one."""
+        self.tree(kind, x, z, size)
+        high, reach = self.tall({kind: sheet[kind]})[kind]
+        if high > 3: self.trunks.append([x, 0, z, float(self.land.height(x, z)) + high * size, reach * size])
+
+    def green_grounds(self, sheet):
+        """What grows on the grounds of schools and the like, which were planned before all plants. In paving a tree stands in an edging. A place that plants its streets itself calls this alone."""
+        how, tall = self.how["plants"], self.tall(sheet)
         for one in self.plots:
-            said, low = one.how.get("trees", {}), [k for k in how["yard"]["kinds"] if tall[k][0] < 3] or [k for k in tall if tall[k][0] < 3]
-            high = {k: v for k, v in (said.get("kinds") or {k: v for k, v in how["street"]["kinds"].items() if tall[k][0] >= 3}).items() if k in sheet}
+            said, low = one.how.get("trees", {}), [k for k in how["yard"]["kinds"] if k in tall and tall[k][0] < 3] or [k for k in tall if tall[k][0] < 3]
+            high = {k: v for k, v in (said.get("kinds") or {k: v for k, v in how["street"]["kinds"].items() if k in tall and tall[k][0] >= 3}).items() if k in sheet}
             kind = self.pick(high) if high else None
             for x, z, paved in one.trees if kind else []:
                 size = min(self.dice.uniform(*said.get("size", [0.6, 0.85])), max(float(one.around.solid.distance(grounds_.Point(x, z))) - 0.3, 0.6) / tall[kind][1])
-                grown(kind, x, z, size)
+                self.grown(sheet, kind, x, z, size)
                 if paved and not (said.get("court") or {}).get("round"): self.put("pit", (x, z), 0.0, 0)
                 if paved and (said.get("court") or {}).get("stakes"): self.put("stakes", (x, z), float(self.dice.uniform(0, 6.28)), 0)
             for x, z in one.beds if low else []: self.tree(str(self.dice.choice([k for k in one.how.get("shrubs", low) if k in sheet] or low)), x, z, self.dice.uniform(*one.how.get("shrub_size", [0.4, 0.6])))
+
+    def green(self, sheet):
+        L, how = self.land, self.how["plants"]
+        tall, grown = self.tall(sheet), lambda *of: self.grown(sheet, *of)
+        for name in how["street"]["kinds"], how["yard"]["kinds"]:
+            for k in name:
+                if k not in sheet: raise SystemExit(f"The pack wants the plant {k}, which its plants do not have: {', '.join(sheet)}")
+        self.green_grounds(sheet)
         # A street may have trees of its own, by its name or by its kind.
         streets, mine, order = L.streets(), {}, {}
         for road, lanes in sorted(streets.items()):

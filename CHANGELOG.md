@@ -1316,3 +1316,8 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `tools/streets/profile.py`: a ruler down a whole road that was built. It names what is missing and where it rises more than 15% over eight metres, and ends with 1. In an earlier build of one stretch of Big Sur it finds a bridge that had been left out and slopes of 21% and 24% at two bridges, on all nine as they are now nothing over 13.4%.
   It also asks whether the lanes lead from one line to the next. The first bridges made longer had cut the road beside them in two: where a drive joins, its new line had two points in one place, and the piece of no length between them counted as the end of the map. All looked right, and a car that drove itself stopped at the line.
 - `tools/streets/town.py`: two points in one place are one, and never end a road.
+
+## School grounds keep their trees where a place plants its own streets · 26 December 2026
+
+- `Dress.green_grounds(sheet)` plants what stands on the grounds of schools and the like. The engine's `green()` calls it first, as before: nine dressings of the test towns come out the same to the byte. A place with a `green()` of its own had courts with empty edgings, and calls it now. Kinds of the pack that the place's plants do not have are passed over there, and with none left no tree is
+  set: name some in `plants.street.kinds` or in the ground's `trees.kinds`.

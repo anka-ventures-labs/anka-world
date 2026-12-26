@@ -215,6 +215,19 @@ said, = report["grounds"]
 assert said["name"] == "Invented School" and said["houses"] == 3 and said["gates"] >= 1 and said["edge_metres"] > 150 and said["trees"] > 4 and said["benches"] and not (work / "finish_town_left/grounds.json").exists(), said
 assert [(g["drive"], g["wide"] < 2) for g in book["gates"]] == [(True, False), (False, True)], book["gates"]
 assert [g["name"] for g in [*book["gates"], *book["boards"]] if g["name"]] == ["Invented School"], (book["gates"], book["boards"])
+# A place with streets and yards planted by itself calls green_grounds() alone, and its school has the trees and shrubs that the engine's own green() gives it.
+class Own(dress.Dress):
+    def green(self, sheet): self.green_grounds(sheet)
+
+
+theirs = dress.Dress
+dress.Dress = Own
+try: alone = dress.dress(work / "town_high", work / "finish_own_green", "temperate_brick")[1]
+finally: dress.Dress = theirs
+spots = lambda d: {k: [r[:3] + r[4:] for r in rows if there.plots[0].shape.buffer(0.5).contains(Point(r[0], r[2]))] for k, rows in d.plants.items()}
+mine = {k: v for k, v in spots(alone).items() if v}
+assert sum(map(len, alone.plants.values())) == sum(map(len, mine.values())) >= len(there.plots[0].trees) + len(there.plots[0].beds) > 10, {k: len(v) for k, v in alone.plants.items()}
+assert {(round(x, 2), round(z, 2)) for x, z, _ in there.plots[0].trees} <= {(round(r[0], 2), round(r[2], 2)) for rows in mine.values() for r in rows}, "a tree of the school is missing"
 # Whoever plants before the town is dressed gets the same plots.
 before, = dress.plots(work / "town_high", "temperate_brick")
 assert before.said == there.plots[0].said and before.trees == there.plots[0].trees and before.shape.equals(there.plots[0].shape)
