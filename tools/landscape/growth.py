@@ -11,7 +11,7 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   free     metres beside the middle of each kind of road where nothing grows, {"primary": 5.0}, and 3 beside others
   bridges  metres beside the middle of a bridge, 14: a laser takes its deck for the tops of trees
   green    how green a place has to be in the photograph for a plant to stand there, 0.12
-  closed   true: trees also where crowns stand closed and none is the highest, such as along a hedge. Else there are only those with a top of their own, false
+  closed   true: trees also where crowns stand closed and none is the highest, such as along a hedge. A crown far broader than high with a flat top passes for several. Else there are only those with a top of their own, false
   walls    metres that crowns may reach over a house, 1.5. Without this word they reach as far as the laser saw them, through its walls as well
   trimmed  metres that crowns and bushes may reach into what `free` keeps beside a road, 1.2. A tree that stands there is drawn as narrow as that, since somebody cuts what hangs over the lanes
   falls    a file of falls.py. No plant stands in the water, nor where it lands and runs off
@@ -95,13 +95,14 @@ def between(smooth, found, step, least):
         found = np.zeros(found.shape, bool)
         found[rows[first], columns[first]] = True
     reach = np.select([(smooth >= low) & (smooth < top) for low, top, _ in REACH], [r for _, _, r in REACH], 0.0)
-    for _ in range(12):
+    # Each time round every place that is left gets one within some metres, so it ends.
+    while True:
         left = smooth >= least
         if found.any():
             off, near = ndimage.distance_transform_edt(~found, return_indices=True)
             left &= off * step > np.maximum(1.8 * reach, 0.45 * smooth[tuple(near)])
             # What is lower than that top is its rim, unless it is farther off than a crown is broad.
-            left &= (smooth > 0.9 * smooth[tuple(near)]) | (off * step > smooth[tuple(near)])
+            left &= (smooth > 0.9 * smooth[tuple(near)]) | (off * step > 1.2 * smooth[tuple(near)])
         if not left.any(): break
         # A step of nothing by place, or two that are as high would both stand there.
         rows, columns = np.indices(smooth.shape)

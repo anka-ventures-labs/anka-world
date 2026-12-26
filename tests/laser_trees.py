@@ -206,6 +206,11 @@ def seams():
     finally: canopy.SQUARE = square
     assert len(canopy.squares(plan([0, 0], [400, 200]))) == 2 and (~np.isfinite(one[1])).mean() < 0.5
     assert all(np.array_equal(a, b, equal_nan=True) for a, b in zip(whole, one)), ("a seam", np.nanmax(np.abs(whole[0] - one[0])))
+    # An echo right between two cells goes to the same one from either side, also where a square has an odd number of them.
+    x, z, y, seen = np.array([201.0, 199.5, 198.0]), np.zeros(3), np.array([0.0, 10.0, 0.0]), np.array([True, False, True])
+    wide = {**plan([0, 0], [134, 1]), "grid": {"at": [0, 0], "step": 3, "size": [134, 1]}}
+    two = canopy.measure(wide, fetch)
+    assert len(canopy.squares(wide)) == 2 and (two[0] > 5).sum() == 1, ("one echo in two cells", two[0][0, 64:69])
 
 
 def shapes():
@@ -215,6 +220,15 @@ def shapes():
     for tall, wide, rim in ((10, 8, 0.6), (10, 8, 0.9), (6, 5, 0.6), (18, 9, 0.6), (5, 4, 0.4), (25, 12, 0.7)):
         dome = np.where(d < wide, tall * (1 - rim * (d / wide) ** 2), 0)
         assert len(growth.crowns(dome, 1.0, 3.2, True)[0]) == 1, ("one tree is several", tall, wide, len(growth.crowns(dome, 1.0, 3.2, True)[0]))
+    # Also one whose middle lies between four cells.
+    d = np.hypot(j - 60.5, i - 60.5)
+    for tall, wide, rim in ((9, 9, 0.6), (10, 8, 0.6), (7, 6, 0.5)): assert len(growth.crowns(np.where(d < wide, tall * (1 - rim * (d / wide) ** 2), 0), 1.0, 3.2, True)[0]) == 1, ("one tree is several", tall, wide)
+    # A wood whose tops rise all the way to one end has trees everywhere.
+    wood = np.where((np.abs(j - 60) <= 30) & (np.abs(i - 60) <= 30), 12 + 0.1 * (i - 60.0), 0)
+    top = np.zeros(wood.shape, bool)
+    top[tuple(growth.crowns(wood, 1.0, 3.2, True)[0].T)] = True
+    far = growth.ndimage.distance_transform_edt(~top)[wood > 0]
+    assert far.max() < 14 and (far > 8).mean() < 0.12, ("a clearing in a wood", far.max(), (far > 8).mean())
     for tall, broad in ((5, 3), (8, 4), (12, 5)):
         hedge = np.where((np.abs(j - 60) <= broad // 2) & (np.abs(i - 60) <= 30), float(tall), 0)
         at = growth.crowns(hedge, 1.0, 3.2, True)[0]

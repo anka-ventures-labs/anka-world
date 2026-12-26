@@ -997,4 +997,5 @@ measures how much light the crowns reflect by the lanes and the deepest shadows 
 `tools/planting/grow.py`: a fan palm may wear a `skirt` of dead leaves. A bough that would leave the crown at once is left out: it stood as a tuft on the bare stem of every broad tree. **Trees grown again
 lose that tuft**; those already grown stay as they are.
 
-`tests/laser_trees.py` invents the echoes of two places, a bluff and a park on the other half of the earth, and finds each palm, cypress, hedge and lone tree again. Two squares of a survey agree with one that holds both. `growth.gd` tells how far its trees reach (`span()`).
+`tests/laser_trees.py` invents the echoes of two places, a bluff and a park on the other half of the earth, and finds each palm, cypress, hedge and lone tree again. Two squares of a survey agree with one that holds both,
+also about an echo right between two cells. A wood is filled to its end, however large. A crown far broader than high whose top is flat still passes for several trees. `growth.gd` tells how far its trees reach (`span()`).

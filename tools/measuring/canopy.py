@@ -31,15 +31,18 @@ LOW = 1.5       # metres from which on an echo is counted as a plant's
 MOST = 90.0     # metres. What is higher is a bird, a cloud or a cable
 
 
-def surface(x, z, y, at, step, size):
+def cell(v): return np.floor(v + 0.5).astype(int)     # not rint: a tie would go to the even one, and squares count from different ends
+
+
+def surface(x, z, y, at, step, size, first=(0, 0)):
     """The lowest-lying half of the ground's echoes in each cell, and the cells between filled from around. NaN where none is near."""
-    i, j = np.rint((x - at[0]) / step).astype(int), np.rint((z - at[1]) / step).astype(int)
+    i, j = cell((x - at[0]) / step) - first[0], cell((z - at[1]) / step) - first[1]
     keep = (i >= 0) & (j >= 0) & (i < size[1]) & (j < size[0])
-    cell, y = j[keep] * size[1] + i[keep], y[keep]
-    many = np.bincount(cell, minlength=size[0] * size[1])
+    nth, y = j[keep] * size[1] + i[keep], y[keep]
+    many = np.bincount(nth, minlength=size[0] * size[1])
     out = np.full(size[0] * size[1], np.nan)
     if not len(y): return out.reshape(size)
-    order = np.lexsort((y, cell))
+    order = np.lexsort((y, nth))
     first = np.concatenate([[0], np.cumsum(many)[:-1]])
     has = many > 0
     out[has] = y[order][first[has] + (many[has] - 1) // 2]
@@ -57,21 +60,22 @@ def surface(x, z, y, at, step, size):
     return out
 
 
-def above(x, z, y, kind, at, step, size):
-    """height, ground and echoes of a grid, out of points."""
+def above(x, z, y, kind, at, step, size, first=(0, 0)):
+    """height, ground and echoes of a grid, or of the piece of it that begins at the column and row `first`, out of points. All pieces count from the same `at`, or an echo between two cells would be in both or in none."""
     fine = ~np.isin(kind, (7, 18))
     x, z, y, kind = x[fine], z[fine], y[fine], kind[fine]
     earth = kind == 2
-    ground = surface(x[earth], z[earth], y[earth], at, step, size)
+    ground = surface(x[earth], z[earth], y[earth], at, step, size, first)
     known = np.isfinite(ground)
     flat = np.where(known, ground, 0.0)
-    where = [(z - at[1]) / step, (x - at[0]) / step]
+    row, column = (z - at[1]) / step, (x - at[0]) / step
+    where = [row - first[1], column - first[0]]
     inside = (where[0] >= 0) & (where[1] >= 0) & (where[0] <= size[0] - 1) & (where[1] <= size[1] - 1) & ~earth
     where = [w[inside] for w in where]
     # From the ground below the echo itself: on a bluff a cell is metres lower on one side than on the other.
     sure = ndimage.map_coordinates(known.astype("f4"), where, order=1) > 0.999
     up = y[inside] - ndimage.map_coordinates(flat, where, order=1)
-    j, i = (np.rint(w).astype(int) for w in where)
+    j, i = cell(row[inside]) - first[1], cell(column[inside]) - first[0]
     good = sure & (up < MOST)
     height, echoes = np.zeros(size), np.zeros(size, int)
     np.maximum.at(height, (j[good], i[good]), up[good])
@@ -116,7 +120,7 @@ def measure(plan, fetch=lidar.fetch, say=None):
             return square, None
         if not (got["kind"] == 2).any(): return square, None
         x, z = x1 + (got["lon"] - lon) * east, z1 - (got["lat"] - lat) * north
-        return square, [v[seam:seam + deep, seam:seam + wide] for v in above(x, z, np.asarray(got["z"], float), got["kind"], at, step, size)]
+        return square, [v[seam:seam + deep, seam:seam + wide] for v in above(x, z, np.asarray(got["z"], float), got["kind"], (x0, z0), step, size, (i - seam, j - seam))]
 
     with ThreadPoolExecutor(plan.get("workers", 2)) as pool:
         for n, ((i, j, wide, deep), made) in enumerate(pool.map(one, todo)):
