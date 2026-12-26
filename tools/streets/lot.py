@@ -433,6 +433,7 @@ def make(plan, fitted, folder=Path(".")):
     for area, shape in zip(plan["areas"], shapes):
         if not shape.is_valid or shape.area < 0.01:
             raise SystemExit(f"The outline of an area of {area['finish']} crosses itself")
+    if not shapes: raise SystemExit("A plan needs an area")
     every = unary_union(shapes)
     lap = sum(s.area for s in shapes) - every.area
     if lap > 0.05 * len(shapes):

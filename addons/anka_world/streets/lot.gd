@@ -37,6 +37,9 @@ var _drawn: Array[Node] = []
 var _rings := {}
 var _boxes := {}
 var _round := {}
+# Which outlines come near a square of ten metres. Beside a whole street there are many, and a point lies near one or two.
+var _cells := {}
+const CELL := 10.0
 
 
 ## False if there is nothing to read. Whatever lay here before goes.
@@ -67,6 +70,7 @@ func read(path: String) -> bool:
 	for which in ["walk", "drive", "ground"]:
 		_rings[which] = []
 		_round[which] = []
+		_cells[which] = {}
 		var box := Rect2()
 		for ring in plan[which]:
 			var points := PackedVector2Array()
@@ -74,7 +78,10 @@ func read(path: String) -> bool:
 			_rings[which].append(points)
 			var own := Rect2(points[0], Vector2.ZERO)
 			for p in points: own = own.expand(p)
-			_round[which].append(own.grow(0.01))
+			own = own.grow(0.01)
+			for i in range(floori(own.position.x / CELL), floori(own.end.x / CELL) + 1):
+				for j in range(floori(own.position.y / CELL), floori(own.end.y / CELL) + 1): _cells[which].get_or_add(Vector2i(i, j), []).append(_round[which].size())
+			_round[which].append(own)
 			box = own if box == Rect2() else box.merge(own)
 		_boxes[which] = box
 	stalls = plan.stalls
@@ -184,7 +191,7 @@ static func place(thing: Dictionary) -> Transform3D:
 
 ## Height of the ground in this node's own frame, NAN beside it.
 func height(x: float, z: float) -> float:
-	if _ground == null or not _boxes.ground.grow(0.01).has_point(Vector2(x, z)): return NAN
+	if _ground == null or not _cells.ground.has(Vector2i(floori(x / CELL), floori(z / CELL))): return NAN
 	# Between two triangles a ray may slip through. One a centimetre beside it does not.
 	for aside in [Vector3.ZERO, Vector3(0.007, 0, 0.004), Vector3(-0.004, 0, 0.007), Vector3(-0.007, 0, -0.004), Vector3(0.004, 0, -0.007)]:
 		var hit := _ground.intersect_ray(Vector3(x, bounds.end.y + 1.0, z) + aside, Vector3.DOWN)
@@ -204,19 +211,20 @@ func drives(x: float, z: float, radius := 0.0) -> bool:
 func _inside(which: String, at: Vector2, radius: float) -> bool:
 	if not _boxes.has(which) or not _boxes[which].has_point(at): return false
 	var odd := false
-	# Along a whole street there are many yards, and a point lies near one of them at most.
-	for k in _rings[which].size():
+	for k in _cells[which].get(Vector2i(floori(at.x / CELL), floori(at.y / CELL)), []):
 		if _round[which][k].has_point(at) and Geometry2D.is_point_in_polygon(at, _rings[which][k]): odd = not odd
 	# The outline is a little wider than what is drawn, and rounder.
 	if not odd or is_nan(height(at.x, at.y)): return false
 	if radius <= 0.0: return true
-	for k in _rings[which].size():
-		if not _round[which][k].grow(radius).has_point(at): continue
-		var ring: PackedVector2Array = _rings[which][k]
-		var from := ring[ring.size() - 1]
-		for to in ring:
-			if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
-			from = to
+	for i in range(floori((at.x - radius) / CELL), floori((at.x + radius) / CELL) + 1):
+		for j in range(floori((at.y - radius) / CELL), floori((at.y + radius) / CELL) + 1):
+			for k in _cells[which].get(Vector2i(i, j), []):
+				if not _round[which][k].grow(radius).has_point(at): continue
+				var ring: PackedVector2Array = _rings[which][k]
+				var from := ring[ring.size() - 1]
+				for to in ring:
+					if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
+					from = to
 	return true
 
 

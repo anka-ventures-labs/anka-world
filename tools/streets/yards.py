@@ -18,6 +18,7 @@ yards.json:
   rings          [[[x, z], ...], ...]   outlines of what stands there, in the world
   ground         {"height": [[...]], "at": [x, z], "step"} or the name of an .npz with these   the ground that is drawn, rows to the south. Without it the yards end where they were drawn
   trunks         [[x, z, radius], ...]   each gets a pit of bare ground, 0.5 m wider
+  car            [5.3, 2.1]   metres that the longest one takes up in its stall, with some to stand askew
   grain          as in lot.py
 
 Needs numpy, scipy, shapely and mapbox_earcut.
@@ -36,7 +37,6 @@ from tools.streets.lot import Line, polygons, stalls
 
 LEAST = 6.0     # square metres of a yard, and
 NARROW = 1.2    # metres: what is smaller or narrower is a sliver between a house and its neighbour
-CAR = (2.35, 1.0)   # half of a car
 DEEP = 5.0      # metres that somebody who turns in should have before them
 
 
@@ -86,17 +86,27 @@ def rings(shape):
     return {"outline": np.round(shape.exterior.coords[:-1], 3).tolist(), "holes": [np.round(r.coords[:-1], 3).tolist() for r in shape.interiors]}
 
 
-def bodies(row):
-    """What a car takes up in each stall of a row."""
+def bodies(row, line, car):
+    """What a car takes up in each stall of a row, in the world: on the inside of a bend a metre along is less than one."""
     middles, nose, _ = stalls(row)
-    way = np.array(nose, float) / np.hypot(*nose)
-    aside = np.array([-way[1], way[0]])
-    return [[np.array(m) + way * a * CAR[0] + aside * b * CAR[1] for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for m in middles]
+    out = []
+    for s, d in middles:
+        here, way, away = line.frame(s)
+        ahead = way * nose[0] + away * nose[1]
+        ahead /= np.linalg.norm(ahead)
+        aside = np.array([-ahead[1], ahead[0]])
+        out.append(Polygon([here + away * d + ahead * a * car[0] / 2 + aside * b * car[1] / 2 for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]))
+    return out
 
 
-def runs(row, room):
-    """The row in pieces of stalls that a car has room in, whole ones only."""
-    fits = [room.covers(Polygon(ring)) for ring in bodies(row)]
+def runs(row, room, line, car, stood):
+    """The row in pieces of stalls that a car has room in, whole ones only, and beside those that are in `stood` already. Theirs are added."""
+    fits = []
+    for body in bodies(row, line, car):
+        there = outline(line, body.exterior.coords)
+        good = there is not None and room.covers(there) and not any(body.intersection(other).area > 0.02 for other in stood)
+        if good: stood.append(body)
+        fits.append(good)
     first, out = "across" if "across" in row else "along", []
     for k, good in enumerate(fits):
         if not good: continue
@@ -106,13 +116,12 @@ def runs(row, room):
     return out, len(fits)
 
 
-def depth(gate, room, stood):
-    """How far a car comes straight in at the best place of an entrance, past everything that stands there."""
-    a, _, b, back = gate.bounds
+def depth(a, b, foot, back, free, stood, wide):
+    """How far behind the pavement a car comes that turns straight in at the best place of an entrance, past everything that stands there."""
     best = 0.0
-    for s in np.arange(a + CAR[1] + 0.2, b - CAR[1] - 0.1, 0.25):
-        lane = box(s - CAR[1], back, s + CAR[1], back + 30)
-        held = [lane.difference(room.buffer(0.02))] + [lane.intersection(one) for one in stood]
+    for s in np.linspace(a + wide / 2 + 0.1, b - wide / 2 - 0.1, max(2, math.ceil((b - a) / 0.25))):
+        lane = box(s - wide / 2, foot, s + wide / 2, back + 30)
+        held = [lane.difference(free.buffer(0.02))] + [lane.intersection(one) for one in stood]
         best = max(best, min([one.bounds[1] for one in held if one.area > 0.01], default=back + 30) - back)
     return best
 
@@ -138,6 +147,8 @@ def lay(plan):
     before = LineString([(-1e5, 0), (1e5, 0)]).buffer(back, cap_style="flat")
     trunks = [Point(*at).buffer(r + 0.5, quad_segs=3) for at, r in zip(flat(line, [t[:2] for t in plan["trunks"]]), [t[2] for t in plan["trunks"]]) if np.isfinite(at).all()] if plan.get("trunks") else []
     pits = shapely.STRtree(trunks) if trunks else None
+    car = plan.get("car", (5.3, 2.1))
+    parked = []
     taken, out, told = Polygon(), {"areas": [], "faces": [], "rows": []}, []
     for one in drawn:
         shape = one["shape"].difference(before).difference(houses).difference(taken)
@@ -155,7 +166,12 @@ def lay(plan):
             wall = tidy_wall(shape.difference(shape.buffer(-0.22, join_style="mitre")).intersection(hill.buffer(0.45, join_style="mitre")))
             room = room.difference(wall)
         gates = [(a, b) for a, b in one.get("entrances", []) if shape.buffer(0.1).intersects(box(a, back, b, back + 1))]
-        ways = [box(a, foot, b, back) for a, b in gates]
+        # An entrance goes round what stands in it as a yard does, and only what hangs together with the road leads anywhere.
+        ways = []
+        for a, b in gates:
+            way = box(a, foot, b, back).difference(houses)
+            if pits: way = way.difference(unary_union([trunks[k] for k in pits.query(way, "intersects")]))
+            ways.append(unary_union([p for p in whole(way) if p.bounds[1] < foot + 0.01 and p.area > 0.5]))
         for piece in whole(room):
             if piece.area < 0.5: continue
             # Only what a car comes to from an entrance is driven on.
@@ -164,24 +180,24 @@ def lay(plan):
         # In two pieces, or the ramp would run on to the next line of the grain.
         for way in ways:
             for near, far_ in ((foot, crown), (crown, back)):
-                out["areas"].append({"finish": one.get("ramp", "concrete"), "sheet": "way", **rings(way.intersection(box(-1e5, near, 1e5, far_))), "drive": True, "walk": True, "tone": False})
+                out["areas"].extend({"finish": one.get("ramp", "concrete"), "sheet": "way", **rings(piece), "drive": True, "walk": True, "tone": False} for piece in whole(way.intersection(box(-1e5, near, 1e5, far_))) if piece.area > 0.01)
         for piece in whole(wall):
             if piece.area < 0.1: continue
             out["areas"].append({"finish": "wall", "sheet": "wall", **rings(piece), "drive": False, "walk": False})
             # Upright faces are seen from the left of their line: round the outside clockwise, round a hole the other way.
             piece = shapely.geometry.polygon.orient(piece, -1)
             for ring in (piece.exterior, *piece.interiors): out["faces"].append({"finish": "wall", "line": np.round(ring.coords, 3).tolist(), "top": "wall", "bottom": high["wall"] + 0.3})
-        many = of = 0
-        first = len(out["rows"])
+        many, of, own = 0, 0, []
         for row in one.get("rows", []):
-            some, all_ = runs({"paint": "white", **row, "sheet": "yard"}, room)
+            some, all_ = runs({"paint": "white", **row, "sheet": "yard"}, room, line, car, parked)
             out["rows"] += some
             many, of = many + sum(r["count"] for r in some), of + all_
-        stood = [Polygon(ring) for row in out["rows"][first:] for ring in bodies(row)]
+            own += [outline(line, body.exterior.coords) for piece in some for k, body in enumerate(bodies(piece, line, car)) if k not in piece.get("closed", [])]
         for (a, b), way in zip(gates, ways):
-            deep = depth(way, room, stood)
+            deep = depth(a, b, foot, back, room.union(way), own, car[1])
             if one.get("drive", True) and deep < DEEP: print(f"{one.get('name')}: who turns in between {a} and {b} comes {deep:.1f} m far", file=sys.stderr)
         told.append((one.get("name"), round(shape.area), many, of))
+    if not out["areas"]: raise SystemExit("Nothing is left of any yard")
     far = float(line.along[-1])
     sheets = {"road": {"level": high["road"]}, "yard": {"level": high["yard"]}, "wall": {"level": high["yard"] + high["wall"]},
               "way": {"level": high["yard"], "meets": [{"sheet": "road", "along": [-1e4, far + 1e4], "out": [foot, crown]}]}}

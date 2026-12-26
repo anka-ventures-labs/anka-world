@@ -17,8 +17,14 @@ def shapes(plan, finish=None, sheet="yard"):
     return [Polygon(a["outline"], a["holes"]) for a in plan["areas"] if a["sheet"] == sheet and finish in (None, a["finish"])]
 
 
-def cars(plan):
-    return [Polygon(ring) for row in plan["rows"] for ring in yards.bodies(row)]
+def cars(plan, line, car=(4.9, 1.9)):
+    """As they stand in the world, laid along and out again."""
+    return [yards.outline(line, body.exterior.coords) for row in plan["rows"] for body in yards.bodies(row, line, car)]
+
+
+def apart(plan, line, car=(4.9, 1.9)):
+    all_ = [body for row in plan["rows"] for body in yards.bodies(row, line, car)]
+    return all(one.intersection(other).area < 0.03 for i, one in enumerate(all_) for other in all_[:i])
 
 
 # A bend of 260 m, its yards on the left. The hill begins 27 m out and comes nearer towards the end.
@@ -54,13 +60,14 @@ for p in np.random.default_rng(5).uniform((20, 9), (130, 45), (4000, 2)):
     elif p[1] < foot(p[0]) - 1.5 and not inside.buffer(1.3).contains(Point(p)): assert min(Point(p).distance(Point(*at)) for at in ((30, 14), (104, 18))) < 0.9, f"no ground at {p}"
 assert not every.contains(Point(30, 14)) and not every.contains(Point(104, 18)), "a tree stands in a pit"
 assert wall.area > 10 and all(Point(p).distance(wall) < 0.6 for p in [(40, foot(40)), (120, foot(120))]), "a wall stands where the hill was cut"
-drawn = cars(laid)
+drawn = cars(laid, line)
+assert apart(laid, line)
 assert drawn and all(not one.intersects(inside) and one.within(every.buffer(0.02)) for one in drawn)
 assert not any(one.intersects(wall) or Point(30, 14).buffer(0.7).intersects(one) for one in drawn)
 assert told["shop"][1] < told["shop"][2] == 35 and told["shop"][1] == len([1 for one in drawn if one.centroid.x < 110])
 # The stall that nobody parks in is still that one, though its row lost stalls before it.
 closed = [row["along"] + row["pitch"] * k for row in laid["rows"] for k in row.get("closed", [])]
-assert closed in ([], [24 + 2.7]), closed
+assert closed == [24 + 2.7], closed
 # Whoever comes from the road comes to the yard with an entrance, and only walks to the other.
 assert {a["finish"]: a["drive"] for a in laid["areas"] if a["sheet"] == "yard"} == {"asphalt": True, "concrete": False, "paving": False}
 assert {a.get("tone") for a in laid["areas"] if a["finish"] == "asphalt"} == {0.8}
@@ -103,6 +110,40 @@ for one in made["stalls"]:
 ramp = np.array([p for m in made["meshes"] if m["finish"] == "asphalt" for p in m["at"]])
 s, d = line.back(ramp[:, 0], ramp[:, 2])
 assert ramp[d < 3.7, 1].max() < 0.005 and np.allclose(ramp[d > 3.99, 1], 0.12, atol=0.004), "it is up before the kerb"
+
+# On the inside of a sharp bend stalls as far apart as they should be along the road are on each other. Every second one stays, on either side.
+for side in (1, -1):
+    round_ = [[float(60 * math.sin(a)), float(-60 * (1 - math.cos(a)) * side)] for a in np.linspace(0, 1.4, 60)]
+    line = lot.Line(round_, side)
+    laid, told = yards.lay({"line": round_, "side": side, "pavement": [4, 6], "yards": [{"finish": "asphalt", "outline": [[5, 6], [75, 6], [75, 30], [5, 30]], "rows": [{"along": 20, "pitch": 2.7, "count": 10, "out": [20, 25], "nose": "out"}]}]})
+    assert 3 <= told[0][2] <= 6 and apart(laid, line), told
+
+# A tree and a corner of a house stand in an entrance: neither is paved over, and it says how far one comes. A stall that nobody parks in is in nobody's way.
+from contextlib import redirect_stderr  # noqa: E402
+from io import StringIO  # noqa: E402
+
+
+def gate(**more):
+    said = StringIO()
+    with redirect_stderr(said):
+        laid, _ = yards.lay({"line": straight, "side": 1, "pavement": [4, 6], "high": {"wall": 0}, **{k: v for k, v in more.items() if k != "rows"},
+                             "yards": [{"name": "it", "finish": "asphalt", "outline": [[0, 6], [30, 6], [30, 30], [0, 30]], "entrances": [[3, 9]], "rows": more.get("rows", [])}]})
+    return laid, said.getvalue()
+
+
+line = lot.Line(straight, 1)
+tree, shed = [*line.world(np.array([6.0]), np.array([5.0]))[0], 0.5], line.world(np.array([2.0, 10, 10, 2]), np.array([4.5, 4.5, 5.5, 5.5])).tolist()
+assert gate()[1] == ""
+laid, said = gate(trunks=[tree])
+assert "comes" in said and not any(a["drive"] and Polygon(a["outline"], a["holes"]).contains(Point(6, 5)) for a in laid["areas"]), said
+laid, said = gate(rings=[shed])
+assert "comes" in said and not any(Polygon(a["outline"], a["holes"]).contains(Point(6, 5)) for a in laid["areas"]) and not any(a["drive"] for a in laid["areas"] if a["sheet"] == "yard"), said
+before = [{"along": 3, "pitch": 3, "count": 2, "out": [6.5, 11.8], "nose": "in"}]
+assert "comes" in gate(rows=before)[1] and gate(rows=[{**before[0], "closed": [0, 1]}])[1] == ""
+
+try: yards.lay({"line": straight, "side": 1, "pavement": [4, 5.5], "rings": [line.world(np.array([-5.0, 40, 40, -5]), np.array([3.0, 3, 40, 40])).tolist()], "yards": [{"finish": "gravel", "outline": [[0, 6], [9, 6], [9, 20]]}]})
+except SystemExit as error: assert "Nothing is left" in str(error), error
+else: raise AssertionError("a street without a yard")
 
 for wrong, said in (({"outline": [[0, 6], [9, 20], [9, 6], [0, 20]]}, "crosses itself"), ({"outline": [[0, 6], [9, 6], [9, 20]], "entrances": [[1, 4]]}, "needs 5")):
     try: yards.lay({"line": straight, "pavement": [4, 5.5], "yards": [{"finish": "gravel", **wrong}]})
